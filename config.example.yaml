@@ -7,7 +7,14 @@
 # - all logs/instrumentation go to stderr (via `tracing` / `eprintln!`)
 
 ptt:
-  key: KEY_F13       # evdev key name; run `evtest` to find your device's key names
+  key: KEY_LEFTCTRL  # evdev key name; run `evtest` to find your device's key names
+
+audio:
+  # CPAL device name for audio capture.
+  # Leave unset to use the system default input device.
+  # Run with --list-devices to enumerate available device names.
+  # Example (Linux with Corsair HS80): "CORSAIR HS80 RGB Wireless Gamin, USB Audio"
+  # device: ~
 
 timing:
   dwell_ms: 50       # milliseconds each key is held down
@@ -28,7 +35,16 @@ vad:
 
 stt:
   enabled: false
-  model_path: ~/.local/share/hd-linux-voice/models/whisper/tiny.en.bin  # local-only; not downloaded automatically
+  # Whisper model file (local-only; NOT downloaded automatically).
+  #
+  # Recommended default location:
+  #   ~/.local/share/hd-linux-voice/models/whisper/ggml-tiny.en.bin
+  #
+  # One-time download example:
+  #   mkdir -p ~/.local/share/hd-linux-voice/models/whisper
+  #   curl -L -o ~/.local/share/hd-linux-voice/models/whisper/ggml-tiny.en.bin \
+  #     https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.en.bin
+  model_path: ~/.local/share/hd-linux-voice/models/whisper/ggml-tiny.en.bin
 
 wake:
   enabled: false
