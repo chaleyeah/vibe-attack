@@ -116,8 +116,8 @@ jobs:
           TITLE: ${{ steps.meta.outputs.title }}
         run: |
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release edit "$TAG" --title "$TITLE" --notes-file release-notes.md
             gh release upload "$TAG" release-artifacts/* --clobber
+            gh release edit "$TAG" --title "$TITLE" --notes-file release-notes.md --draft=false --latest
           else
-            gh release create "$TAG" release-artifacts/* --title "$TITLE" --notes-file release-notes.md
+            gh release create "$TAG" release-artifacts/* --title "$TITLE" --notes-file release-notes.md --latest
           fi
