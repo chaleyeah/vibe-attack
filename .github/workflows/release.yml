@@ -1,0 +1,114 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to publish (e.g. v2.0.0)'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & Publish Portable Releases
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Resolve release version and title
+        id: meta
+        env:
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ -n "$INPUT_TAG" ]; then
+            TAG="$INPUT_TAG"
+          else
+            TAG="$REF_NAME"
+          fi
+          VERSION="${TAG#v}"
+          if [ "$TAG" = "v2.0.0" ]; then
+            TITLE="Vibe Attack 2.0"
+          else
+            TITLE="Vibe Attack ${VERSION}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "title=${TITLE}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore dependencies
+        run: dotnet restore VibeAttack.sln
+
+      - name: Run unit tests
+        run: dotnet test VibeAttack.sln -c Release --no-restore
+
+      - name: Publish Windows portable bundle (win-x64)
+        run: dotnet publish src/VibeAttack.App -c Release -r win-x64 --self-contained true -p:Version="${{ steps.meta.outputs.version }}" -o stage/vibe-attack-win-x64
+
+      - name: Publish Linux portable bundle (linux-x64)
+        run: dotnet publish src/VibeAttack.App -c Release -r linux-x64 --self-contained true -p:Version="${{ steps.meta.outputs.version }}" -o stage/vibe-attack-linux-x64
+
+      - name: Smoke test Linux portable binary
+        run: |
+          chmod +x stage/vibe-attack-linux-x64/VibeAttack
+          ./stage/vibe-attack-linux-x64/VibeAttack --check
+
+      - name: Package portable archives and checksums
+        run: |
+          VERSION="${{ steps.meta.outputs.version }}"
+          mkdir -p release-artifacts
+          (cd stage && zip -r "../release-artifacts/vibe-attack-${VERSION}-win-x64.zip" vibe-attack-win-x64)
+          tar -czf "release-artifacts/vibe-attack-${VERSION}-linux-x64.tar.gz" -C stage vibe-attack-linux-x64
+          (cd release-artifacts && sha256sum "vibe-attack-${VERSION}-win-x64.zip" "vibe-attack-${VERSION}-linux-x64.tar.gz" > SHA256SUMS.txt)
+          ls -lh release-artifacts
+
+      - name: Generate release notes
+        run: |
+          VERSION="${{ steps.meta.outputs.version }}"
+          cat <<EOF > release-notes.md
+          ## Vibe Attack ${VERSION}
+
+          Portable, offline voice-macro runner for **Helldivers 2** on **Windows** and **Linux** (built with .NET 8, Avalonia 11, sherpa-onnx streaming Zipformer, and SoundFlow).
+
+          ### Downloads
+          - **Windows (x64 portable):** \`vibe-attack-${VERSION}-win-x64.zip\`
+          - **Linux (x64 portable — CachyOS / Kubuntu / Wayland & X11):** \`vibe-attack-${VERSION}-linux-x64.tar.gz\`
+          - **Checksums:** \`SHA256SUMS.txt\`
+
+          ### Highlights
+          - **125 verified Helldivers 2 stratagems** across 10 categories (sourced from \`helldivers.wiki.gg\`).
+          - **100% offline CPU speech recognition** via \`sherpa-onnx\` streaming Zipformer int8 with auto-generated BPE hotwords (\`bpe.vocab\`).
+          - **Wake-prefix command matching** (default: \`calling\`, \`requesting\`) with adaptive noise-floor gating, 250 ms pre-roll, split-word/phonetic matching, and spoken number normalization.
+          - **4-step First-Run Wizard** (Microphone, SHA-256-verified Model Download into \`./models/\`, Game & OS Readiness Check, and recognition-only Live Voice Test).
+          - **Portable layout** — config, profiles, and models live right next to the executable (no installer or daemon).
+
+          ### Quick Start
+          - **Windows:** Extract the zip and run \`VibeAttack.exe\`. Right-click **Run as administrator** if Helldivers 2 (GameGuard) ignores synthesized keystrokes.
+          - **Linux:** Extract the tarball, grant \`/dev/uinput\` write access via the \`input\` group udev rule shown in the wizard/README, and run \`./VibeAttack\`.
+          EOF
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          TITLE: ${{ steps.meta.outputs.title }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "$TITLE" --notes-file release-notes.md
+            gh release upload "$TAG" release-artifacts/* --clobber
+          else
+            gh release create "$TAG" release-artifacts/* --title "$TITLE" --notes-file release-notes.md
+          fi

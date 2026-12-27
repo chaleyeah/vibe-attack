@@ -1,0 +1,344 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:VibeAttack.App.ViewModels"
+        xmlns:models="using:VibeAttack.App.Models"
+        xmlns:views="using:VibeAttack.App.Views"
+        x:Class="VibeAttack.App.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="Vibe Attack 2.0"
+        Width="1160"
+        Height="740"
+        MinWidth="920"
+        MinHeight="600"
+        WindowStartupLocation="CenterScreen">
+
+  <Panel>
+
+    <!-- First-Run / Re-run Setup Wizard -->
+    <Panel IsVisible="{Binding IsWizardActive}">
+      <views:WizardView DataContext="{Binding Wizard}" />
+    </Panel>
+
+    <!-- Main Dashboard -->
+    <Grid RowDefinitions="Auto,Auto,*"
+          IsVisible="{Binding IsDashboardActive}"
+          Margin="18,14,18,18">
+
+      <!-- Top Toolbar -->
+      <Border Grid.Row="0" Classes="card" Padding="14,10" Margin="0,0,0,12">
+        <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
+
+          <!-- Brand & Status Pill -->
+          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center" Margin="0,0,18,0">
+            <TextBlock Text="Vibe Attack 2.0"
+                       FontSize="16"
+                       FontWeight="SemiBold"
+                       Foreground="{StaticResource TextPrimaryBrush}"
+                       VerticalAlignment="Center" />
+            <Border Background="{Binding StatusBg}"
+                    BorderBrush="{Binding StatusBorder}"
+                    BorderThickness="1"
+                    CornerRadius="999"
+                    Padding="11,4"
+                    VerticalAlignment="Center">
+              <TextBlock Text="{Binding StatusText}"
+                         Foreground="{Binding StatusFg}"
+                         FontSize="12"
+                         FontWeight="SemiBold" />
+            </Border>
+          </StackPanel>
+
+          <!-- Primary Start/Stop Toggle -->
+          <Button Grid.Column="1"
+                  Content="{Binding ListenButtonText}"
+                  Command="{Binding ToggleListeningCommand}"
+                  Classes.primary="{Binding IsNotListening}"
+                  Classes.danger="{Binding IsListening}"
+                  IsEnabled="{Binding !IsBusy}"
+                  MinWidth="136"
+                  Margin="0,0,16,0" />
+
+          <!-- Microphone Picker + Live Level Meter -->
+          <Grid Grid.Column="2" ColumnDefinitions="Auto,*,96" VerticalAlignment="Center" Margin="0,0,14,0">
+            <TextBlock Grid.Column="0"
+                       Text="Mic"
+                       FontSize="12"
+                       Foreground="{StaticResource TextSecondaryBrush}"
+                       VerticalAlignment="Center"
+                       Margin="0,0,8,0" />
+            <ComboBox Grid.Column="1"
+                      ItemsSource="{Binding Microphones}"
+                      SelectedItem="{Binding SelectedMicrophone}"
+                      HorizontalAlignment="Stretch"
+                      MaxWidth="320">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="models:MicrophoneOption">
+                  <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <ProgressBar Grid.Column="2"
+                         Minimum="0"
+                         Maximum="100"
+                         Value="{Binding MicLevel}"
+                         Height="8"
+                         CornerRadius="4"
+                         Foreground="{StaticResource SuccessBrush}"
+                         VerticalAlignment="Center"
+                         Margin="10,0,0,0" />
+          </Grid>
+
+          <!-- Settings & Wizard Buttons -->
+          <Button Grid.Column="3"
+                  Content="Settings"
+                  Classes="secondary"
+                  Command="{Binding OpenSettingsCommand}"
+                  Margin="0,0,8,0" />
+          <Button Grid.Column="4"
+                  Content="Run Wizard"
+                  Classes="secondary"
+                  Command="{Binding RunWizardCommand}" />
+        </Grid>
+      </Border>
+
+      <!-- Optional Dismissible Warning / Error Banner -->
+      <Border Grid.Row="1"
+              IsVisible="{Binding ShowBanner}"
+              Background="{Binding BannerBg}"
+              BorderBrush="{Binding BannerBorder}"
+              BorderThickness="1"
+              CornerRadius="8"
+              Padding="14,10"
+              Margin="0,0,0,12">
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Spacing="4">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Text="{Binding BannerTitle}" FontWeight="SemiBold" Foreground="{Binding BannerFg}" />
+              <TextBlock Text="{Binding BannerMessage}" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" />
+            </StackPanel>
+            <TextBlock IsVisible="{Binding HasBannerFix}"
+                       Text="{Binding BannerFixInstructions}"
+                       Classes="mono"
+                       FontSize="11"
+                       Foreground="{StaticResource TextSecondaryBrush}"
+                       TextWrapping="Wrap" />
+          </StackPanel>
+          <Button Grid.Column="1"
+                  Content="Dismiss"
+                  Classes="ghost"
+                  Command="{Binding DismissBannerCommand}"
+                  VerticalAlignment="Top"
+                  Margin="12,0,0,0" />
+        </Grid>
+      </Border>
+
+      <!-- Split Body -->
+      <Grid Grid.Row="2" ColumnDefinitions="1.15*,12,0.85*">
+
+        <!-- Left Pane: Active Profile & Command List -->
+        <Border Grid.Column="0" Classes="card" Padding="16">
+          <Grid RowDefinitions="Auto,Auto,*">
+
+            <!-- Profile Header -->
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
+              <StackPanel Spacing="2">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <TextBlock Text="{Binding ActiveProfileName}" FontSize="17" FontWeight="SemiBold" />
+                  <Border Background="{StaticResource SurfaceElevatedBrush}"
+                          BorderBrush="{StaticResource BorderSubtleBrush}"
+                          BorderThickness="1"
+                          CornerRadius="999"
+                          Padding="8,2"
+                          VerticalAlignment="Center">
+                    <TextBlock Text="{Binding CommandCountText}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+                  </Border>
+                </StackPanel>
+                <TextBlock Text="{Binding WakeHintText}" FontSize="12" Foreground="{StaticResource TextMutedBrush}" />
+              </StackPanel>
+              <CheckBox Grid.Column="1"
+                        Content="Delay 3s before Test"
+                        IsChecked="{Binding DelayBeforeTest}"
+                        FontSize="12"
+                        Foreground="{StaticResource TextSecondaryBrush}"
+                        VerticalAlignment="Center" />
+            </Grid>
+
+            <!-- Search Filter -->
+            <TextBox Grid.Row="1"
+                     Text="{Binding SearchQuery}"
+                     Watermark="Filter commands by name, category, or phrase..."
+                     Margin="0,0,0,10" />
+
+            <!-- Scrollable Command List -->
+            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+              <ItemsControl ItemsSource="{Binding FilteredCommands}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="models:CommandItemViewModel">
+                    <Border Background="{StaticResource SurfaceElevatedBrush}"
+                            BorderBrush="{StaticResource BorderSubtleBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="12,10"
+                            Margin="0,0,0,6">
+                      <Grid ColumnDefinitions="*,Auto,Auto">
+                        <StackPanel Grid.Column="0" Spacing="3" Margin="0,0,12,0">
+                          <StackPanel Orientation="Horizontal" Spacing="7">
+                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13.5" />
+                            <Border Background="#161923"
+                                    BorderBrush="{StaticResource BorderSubtleBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="4"
+                                    Padding="6,1"
+                                    VerticalAlignment="Center">
+                              <TextBlock Text="{Binding Category}" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" />
+                            </Border>
+                          </StackPanel>
+                          <TextBlock Text="{Binding PhraseHint}"
+                                     FontSize="12"
+                                     Foreground="{StaticResource TextSecondaryBrush}"
+                                     TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+
+                        <Border Grid.Column="1"
+                                Classes="key-chip"
+                                VerticalAlignment="Center"
+                                Margin="0,0,10,0">
+                          <TextBlock Text="{Binding KeysFormatted}"
+                                     Classes="mono"
+                                     FontSize="11.5"
+                                     Foreground="{StaticResource TextPrimaryBrush}" />
+                        </Border>
+
+                        <Button Grid.Column="2"
+                                Content="Test"
+                                Classes="secondary"
+                                Padding="12,5"
+                                FontSize="12"
+                                VerticalAlignment="Center"
+                                Command="{Binding TestCommand}" />
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </Grid>
+        </Border>
+
+        <!-- Right Pane: Live Transcript & Recognition Log -->
+        <Border Grid.Column="2" Classes="card" Padding="16">
+          <Grid RowDefinitions="Auto,Auto,*">
+
+            <!-- Live Partial Transcript Strip -->
+            <Border Grid.Row="0"
+                    Classes="card-elevated"
+                    Padding="12,10"
+                    Margin="0,0,0,14">
+              <StackPanel Spacing="4">
+                <TextBlock Text="LIVE TRANSCRIPT" Classes="section-label" />
+                <TextBlock Text="{Binding PartialTranscript, StringFormat='Hearing: {0}'}"
+                           FontSize="13.5"
+                           FontWeight="Medium"
+                           Foreground="{StaticResource TextPrimaryBrush}"
+                           TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
+
+            <!-- Log Header -->
+            <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+              <TextBlock Text="RECOGNITION LOG" Classes="section-label" VerticalAlignment="Center" />
+              <Button Grid.Column="1"
+                      Content="Clear"
+                      Classes="ghost"
+                      FontSize="12"
+                      Command="{Binding ClearLogCommand}" />
+            </Grid>
+
+            <!-- Newest-first Log List -->
+            <Panel Grid.Row="2">
+              <TextBlock IsVisible="{Binding IsLogEmpty}"
+                         Text="Recognized utterances will appear here."
+                         FontSize="12.5"
+                         Foreground="{StaticResource TextMutedBrush}"
+                         HorizontalAlignment="Center"
+                         VerticalAlignment="Center" />
+
+              <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding RecognitionLog}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="models:RecognitionLogItemViewModel">
+                      <Border Background="{StaticResource SurfaceElevatedBrush}"
+                              BorderBrush="{StaticResource BorderSubtleBrush}"
+                              BorderThickness="1"
+                              CornerRadius="8"
+                              Padding="12,9"
+                              Margin="0,0,0,6">
+                        <StackPanel Spacing="5">
+                          <Grid ColumnDefinitions="Auto,*,Auto">
+                            <TextBlock Grid.Column="0"
+                                       Text="{Binding TimestampText}"
+                                       Classes="mono"
+                                       FontSize="11"
+                                       Foreground="{StaticResource TextMutedBrush}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,8,0" />
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding HeardText}"
+                                       FontSize="13"
+                                       FontWeight="Medium"
+                                       Foreground="{StaticResource TextPrimaryBrush}"
+                                       TextWrapping="Wrap"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,8,0" />
+                            <Border Grid.Column="2"
+                                    Background="{Binding OutcomeBg}"
+                                    BorderBrush="{Binding OutcomeBorder}"
+                                    BorderThickness="1"
+                                    CornerRadius="999"
+                                    Padding="8,2"
+                                    VerticalAlignment="Top">
+                              <TextBlock Text="{Binding OutcomeLabel}"
+                                         Foreground="{Binding OutcomeFg}"
+                                         FontSize="10.5"
+                                         FontWeight="SemiBold" />
+                            </Border>
+                          </Grid>
+
+                          <WrapPanel IsVisible="{Binding HasMatchDetails}" Orientation="Horizontal">
+                            <TextBlock Text="{Binding MatchedCommandName}"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource AccentBrush}"
+                                       Margin="0,0,10,0" />
+                            <TextBlock Text="{Binding ScoreText}"
+                                       Classes="mono"
+                                       FontSize="11.5"
+                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                       Margin="0,0,10,0" />
+                            <TextBlock Text="{Binding LatencyText}"
+                                       Classes="mono"
+                                       FontSize="11.5"
+                                       Foreground="{StaticResource TextMutedBrush}" />
+                          </WrapPanel>
+
+                          <Border IsVisible="{Binding HasKeysSummary}"
+                                  Classes="key-chip"
+                                  HorizontalAlignment="Left">
+                            <TextBlock Text="{Binding KeysSummary}"
+                                       Classes="mono"
+                                       FontSize="11"
+                                       Foreground="{StaticResource TextSecondaryBrush}" />
+                          </Border>
+                        </StackPanel>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </Panel>
+          </Grid>
+        </Border>
+      </Grid>
+    </Grid>
+  </Panel>
+</Window>
