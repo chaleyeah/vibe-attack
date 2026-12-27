@@ -1,8 +1,7 @@
+using System.Formats.Tar;
 using System.Security.Cryptography;
 using SharpCompress.Compressors;
 using SharpCompress.Compressors.BZip2;
-using SharpCompress.Readers;
-using SharpCompress.Readers.Tar;
 
 namespace VibeAttack.Core.Speech;
 
@@ -187,22 +186,25 @@ public sealed class ModelManager
         return Convert.ToHexString(hashBytes).ToLowerInvariant();
     }
 
-    private static void ExtractTarBz2Safely(string archivePath, string destinationDir, CancellationToken ct)
+    internal static void ExtractTarBz2Safely(string archivePath, string destinationDir, CancellationToken ct = default)
     {
         var rootFull = Path.GetFullPath(destinationDir)
             .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         var rootPrefix = rootFull + Path.DirectorySeparatorChar;
+        var pathComparison = OperatingSystem.IsWindows()
+            ? StringComparison.OrdinalIgnoreCase
+            : StringComparison.Ordinal;
 
         using var fileStream = File.OpenRead(archivePath);
         using var bz2Stream = BZip2Stream.Create(fileStream, CompressionMode.Decompress, decompressConcatenated: false);
-        using var reader = TarReader.OpenReader(bz2Stream);
+        using var reader = new TarReader(bz2Stream, leaveOpen: false);
 
-        while (reader.MoveToNextEntry())
+        TarEntry? entry;
+        while ((entry = reader.GetNextEntry(copyData: false)) is not null)
         {
             ct.ThrowIfCancellationRequested();
 
-            var entry = reader.Entry;
-            var key = entry.Key;
+            var key = entry.Name;
             if (string.IsNullOrWhiteSpace(key))
             {
                 continue;
@@ -214,32 +216,33 @@ public sealed class ModelManager
                 throw new InvalidDataException($"Archive contains unsafe absolute entry path: '{key}'.");
             }
 
-            var segments = normalizedKey.Split('/', StringSplitOptions.RemoveEmptyEntries);
-            if (segments.Any(s => s == ".."))
+            var rawSegments = normalizedKey.Split('/', StringSplitOptions.RemoveEmptyEntries);
+            if (rawSegments.Any(s => s == ".."))
             {
                 throw new InvalidDataException($"Archive contains unsafe path traversal entry: '{key}'.");
             }
 
-            var relativePath = string.Join(Path.DirectorySeparatorChar, segments);
-            if (string.IsNullOrEmpty(relativePath))
+            var segments = rawSegments.Where(s => s != ".").ToArray();
+            if (segments.Length == 0)
             {
                 continue;
             }
 
+            var relativePath = string.Join(Path.DirectorySeparatorChar, segments);
             var destPath = Path.GetFullPath(Path.Combine(rootFull, relativePath));
-            if (!destPath.StartsWith(rootPrefix, StringComparison.OrdinalIgnoreCase))
+            if (!destPath.StartsWith(rootPrefix, pathComparison))
             {
                 throw new InvalidDataException($"Archive entry escapes destination directory: '{key}'.");
             }
 
-            if (entry.IsDirectory)
+            if (entry.EntryType == TarEntryType.Directory)
             {
                 Directory.CreateDirectory(destPath);
                 continue;
             }
 
-            // Skip symbolic links / hard links if any appear in a tar archive.
-            if (!string.IsNullOrEmpty(entry.LinkTarget))
+            // Extract regular files only; skip symlinks, hard links, PAX headers, FIFOs, etc.
+            if (entry.EntryType is not (TarEntryType.RegularFile or TarEntryType.V7RegularFile))
             {
                 continue;
             }
@@ -250,9 +253,11 @@ public sealed class ModelManager
                 Directory.CreateDirectory(parentDir);
             }
 
-            using var entryStream = reader.OpenEntryStream();
             using var outStream = new FileStream(destPath, FileMode.Create, FileAccess.Write, FileShare.None, 81920);
-            entryStream.CopyTo(outStream);
+            if (entry.DataStream is not null)
+            {
+                entry.DataStream.CopyTo(outStream);
+            }
         }
     }
 
