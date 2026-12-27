@@ -1,0 +1,398 @@
+name: Helldivers 2
+author: Super Earth Command
+categories:
+  - name: Orbital Strikes
+    macros:
+      - name: Orbital Confetti
+        phrase: orbital confetti
+        keys: [Right, Down, Down, Up, Up, Down, Down, Up, Up]
+      - name: Orbital Gatling Barrage
+        phrase: orbital gatling barrage
+        keys: [Right, Down, Left, Up, Up]
+      - name: Orbital Gas Strike
+        phrase: orbital gas strike
+        keys: [Right, Right, Down, Right]
+      - name: Orbital 120mm HE Barrage
+        phrase: orbital 120mm barrage
+        keys: [Right, Right, Down, Left, Right, Down]
+      - name: Orbital Airburst Strike
+        phrase: orbital airburst strike
+        keys: [Right, Right, Right]
+      - name: Orbital Smoke Strike
+        phrase: orbital smoke strike
+        keys: [Right, Right, Down, Up]
+      - name: Orbital EMS Strike
+        phrase: orbital ems strike
+        keys: [Right, Right, Left, Down]
+      - name: Orbital 380mm HE Barrage
+        phrase: orbital 380mm barrage
+        keys: [Right, Down, Up, Up, Left, Down, Down]
+      - name: Orbital Walking Barrage
+        phrase: orbital walking barrage
+        keys: [Right, Down, Right, Down, Right, Down]
+      - name: Orbital Laser
+        phrase: orbital laser
+        keys: [Right, Down, Up, Right, Down]
+      - name: Orbital Napalm Barrage
+        phrase: orbital napalm barrage
+        keys: [Right, Right, Down, Left, Right, Up]
+      - name: Orbital Railcannon Strike
+        phrase: orbital railcannon strike
+        keys: [Right, Up, Down, Down, Right]
+      - name: Orbital Precision Strike
+        phrase: orbital precision strike
+        keys: [Right, Right, Up]
+  - name: Eagle Strikes
+    macros:
+      - name: Eagle Fly By
+        phrase: eagle fly by
+        keys: [Up, Down, Down, Up, Up, Down, Down, Up, Up]
+      - name: Eagle Strafing Run
+        phrase: eagle strafing run
+        keys: [Up, Right, Right]
+      - name: Eagle Airstrike
+        phrase: eagle airstrike
+        keys: [Up, Right, Down, Right]
+      - name: Eagle Cluster Bomb
+        phrase: eagle cluster bomb
+        keys: [Up, Right, Down, Down, Right]
+      - name: Eagle Smoke Strike
+        phrase: eagle smoke strike
+        keys: [Up, Right, Up, Down]
+      - name: Eagle Gas Airstrike
+        phrase: eagle gas airstrike
+        keys: [Up, Right, Left, Right]
+      - name: Eagle Napalm Airstrike
+        phrase: eagle napalm airstrike
+        keys: [Up, Right, Down, Up]
+      - name: Eagle 110mm Rocket Pods
+        phrase: eagle rocket pods
+        keys: [Up, Right, Up, Left]
+      - name: Eagle 500kg Bomb
+        phrase: eagle 500kg bomb
+        keys: [Up, Right, Down, Down, Down]
+  - name: Buzzard Strikes
+    macros:
+      - name: Buzzard Mini-Nuke Strike
+        phrase: buzzard mini nuke strike
+        keys: [Up, Left, Down, Down, Up, Up]
+      - name: Buzzard Napalm Barrage
+        phrase: buzzard napalm barrage
+        keys: [Up, Left, Left, Right, Down, Down]
+  - name: Support Weapons
+    macros:
+      - name: MG-43 Machine Gun
+        phrase: machine gun
+        keys: [Down, Left, Down, Up, Right]
+      - name: EAT-17 Expendable Anti-Tank
+        phrase: expendable anti tank
+        keys: [Down, Down, Left, Up, Right]
+      - name: M-105 Stalwart
+        phrase: stalwart
+        keys: [Down, Left, Down, Up, Up, Left]
+      - name: LAS-98 Laser Cannon
+        phrase: laser cannon
+        keys: [Down, Left, Down, Up, Left]
+      - name: APW-1 Anti-Materiel Rifle
+        phrase: anti material rifle
+        keys: [Down, Left, Right, Up, Down]
+      - name: GR-8 Recoilless Rifle
+        phrase: recoilless rifle
+        keys: [Down, Left, Right, Right, Left]
+      - name: GL-21 Grenade Launcher
+        phrase: grenade launcher
+        keys: [Down, Left, Up, Left, Down]
+      - name: FLAM-40 Flamethrower
+        phrase: flamethrower
+        keys: [Down, Left, Up, Down, Up]
+      - name: MG-206 Heavy Machine Gun
+        phrase: heavy machine gun
+        keys: [Down, Left, Up, Down, Down]
+      - name: AC-8 Autocannon
+        phrase: autocannon
+        keys: [Down, Left, Down, Up, Up, Right]
+      - name: ARC-3 Arc Thrower
+        phrase: arc thrower
+        keys: [Down, Right, Down, Up, Left, Left]
+      - name: LAS-99 Quasar Cannon
+        phrase: quasar cannon
+        keys: [Down, Down, Up, Left, Right]
+      - name: RL-77 Airburst Rocket Launcher
+        phrase: airburst rocket launcher
+        keys: [Down, Up, Up, Left, Right]
+      - name: MLS-4X Commando
+        phrase: commando
+        keys: [Down, Left, Up, Down, Right]
+      - name: FAF-14 Spear
+        phrase: spear
+        keys: [Down, Down, Up, Down, Down]
+      - name: RS-422 Railgun
+        phrase: railgun
+        keys: [Down, Right, Down, Up, Left, Right]
+      - name: StA-X3 W.A.S.P. Launcher
+        phrase: wasp launcher
+        keys: [Down, Down, Up, Down, Right]
+      - name: AMW-20 Apex
+        phrase: apex
+        keys: [Down, Left, Left, Up, Down, Left]
+      - name: MGX-42 Bullet Storm
+        phrase: bullet storm
+        keys: [Down, Left, Down, Right, Up, Left]
+      - name: CQC-20 Breaching Hammer
+        phrase: breaching hammer
+        keys: [Down, Left, Right, Left, Up]
+      - name: PLAS-45 Epoch
+        phrase: epoch
+        keys: [Down, Left, Up, Left, Right]
+      - name: S-11 Speargun
+        phrase: speargun
+        keys: [Down, Right, Down, Left, Up, Right]
+      - name: CQC-9 Defoliation Tool
+        phrase: defoliation tool
+        keys: [Down, Left, Right, Right, Down]
+      - name: EAT-411 Leveller
+        phrase: leveller
+        keys: [Down, Down, Left, Up, Down]
+      - name: TX-41 Sterilizer
+        phrase: sterilizer
+        keys: [Down, Left, Up, Down, Left]
+      - name: EAT-700 Expendable Napalm
+        phrase: expendable napalm
+        keys: [Down, Down, Left, Up, Left]
+      - name: GL-52 De-Escalator
+        phrase: de escalator
+        keys: [Down, Right, Up, Left, Right]
+      - name: M-1000 Maxigun
+        phrase: maxigun
+        keys: [Down, Left, Right, Down, Up, Up]
+      - name: 40-K Meltagun
+        phrase: meltagun
+        keys: [Down, Left, Up, Left, Left, Down]
+      - name: DI-2 Shield Piercer
+        phrase: shield piercer
+        keys: [Down, Up, Left, Right, Down, Up]
+      - name: B/FLAM-80 Cremator
+        phrase: cremator
+        keys: [Down, Down, Right, Down, Up, Up]
+      - name: GL-28 Belt-Fed Grenade Launcher
+        phrase: belt fed grenade launcher
+        keys: [Down, Left, Up, Left, Up, Up]
+      - name: CQC-1 One True Flag
+        phrase: one true flag
+        keys: [Down, Left, Right, Right, Up]
+      - name: LAS-44 Nova
+        phrase: nova
+        keys: [Down, Left, Right, Down, Down]
+  - name: Backpacks
+    macros:
+      - name: B-1 Supply Pack
+        phrase: supply pack
+        keys: [Down, Left, Down, Up, Up, Down]
+      - name: LIFT-850 Jump Pack
+        phrase: jump pack
+        keys: [Down, Up, Up, Down, Up]
+      - name: SH-20 Ballistic Shield Backpack
+        phrase: ballistic shield
+        keys: [Down, Left, Down, Down, Up, Left]
+      - name: AX/AR-23 Guard Dog
+        phrase: guard dog
+        keys: [Down, Up, Left, Up, Right, Down]
+      - name: AX/LAS-5 Rover
+        phrase: guard dog rover
+        keys: [Down, Up, Left, Up, Right, Right]
+      - name: SH-32 Shield Generator Pack
+        phrase: shield generator pack
+        keys: [Down, Up, Left, Right, Left, Right]
+      - name: SH-51 Directional Shield
+        phrase: directional shield
+        keys: [Down, Up, Left, Right, Up, Up]
+      - name: AX/FLAM-75 Hot Dog
+        phrase: hot dog
+        keys: [Down, Up, Left, Up, Left, Left]
+      - name: B-100 Portable Hellbomb
+        phrase: portable hellbomb
+        keys: [Down, Right, Up, Up, Up]
+      - name: AX/ARC-3 K-9
+        phrase: k9
+        keys: [Down, Up, Left, Up, Right, Left]
+      - name: LIFT-860 Hover Pack
+        phrase: hover pack
+        keys: [Down, Up, Up, Down, Left, Right]
+      - name: AX/TX-13 Dog Breath
+        phrase: dog breath
+        keys: [Down, Up, Left, Up, Right, Up]
+      - name: LIFT-182 Warp Pack
+        phrase: warp pack
+        keys: [Down, Left, Right, Down, Left, Right]
+  - name: Utility
+    macros:
+      - name: B/MD C4 Pack
+        phrase: c4 pack
+        keys: [Down, Right, Up, Up, Right, Up]
+      - name: MS-11 Solo Silo
+        phrase: solo silo
+        keys: [Down, Up, Right, Down, Down]
+      - name: BOM-30 Stone Burner
+        phrase: stone burner
+        keys: [Down, Right, Up, Down, Down]
+  - name: Vehicles
+    macros:
+      - name: M-104 Incinerator FRV
+        phrase: incinerator frv
+        keys: [Left, Down, Right, Left, Down, Up, Up]
+      - name: TD-110 Maelstrom
+        phrase: maelstrom
+        keys: [Left, Down, Right, Down, Left, Down, Up, Left, Right]
+      - name: EXO-49 Emancipator Exosuit
+        phrase: emancipator exosuit
+        keys: [Left, Down, Right, Up, Left, Down, Up]
+      - name: EXO-45 Patriot Exosuit
+        phrase: patriot exosuit
+        keys: [Left, Down, Right, Up, Left, Down, Down]
+      - name: M-103 Supply FRV
+        phrase: supply frv
+        keys: [Left, Down, Left, Left, Down, Up, Right]
+      - name: M-102 Gunner FRV
+        phrase: gunner frv
+        keys: [Left, Down, Right, Down, Right, Down, Up]
+      - name: TD-220 Bastion MK XVI
+        phrase: bastion
+        keys: [Left, Down, Right, Down, Left, Down, Up, Down, Up]
+      - name: EXO-55 Breakthrough Exosuit
+        phrase: breakthrough exosuit
+        keys: [Left, Down, Right, Left, Right, Down, Up]
+      - name: EXO-51 Lumberer Exosuit
+        phrase: lumberer exosuit
+        keys: [Left, Down, Right, Up, Right, Left, Up]
+  - name: Sentries
+    macros:
+      - name: A/MG-43 Machine Gun Sentry
+        phrase: machine gun sentry
+        keys: [Down, Up, Right, Right, Up]
+      - name: A/G-16 Gatling Sentry
+        phrase: gatling sentry
+        keys: [Down, Up, Right, Left]
+      - name: A/AC-8 Autocannon Sentry
+        phrase: autocannon sentry
+        keys: [Down, Up, Right, Up, Left, Up]
+      - name: A/M-12 Mortar Sentry
+        phrase: mortar sentry
+        keys: [Down, Up, Right, Right, Down]
+      - name: A/MLS-4X Rocket Sentry
+        phrase: rocket sentry
+        keys: [Down, Up, Right, Right, Left]
+      - name: A/ARC-3 Tesla Tower
+        phrase: tesla tower
+        keys: [Down, Up, Right, Up, Left, Right]
+      - name: A/M-23 EMS Mortar Sentry
+        phrase: ems mortar sentry
+        keys: [Down, Up, Right, Down, Right]
+      - name: A/LAS-98 Laser Sentry
+        phrase: laser sentry
+        keys: [Down, Up, Right, Down, Up, Right]
+      - name: A/FLAM-40 Flame Sentry
+        phrase: flame sentry
+        keys: [Down, Up, Right, Down, Up, Up]
+      - name: A/GM-17 Gas Mortar Sentry
+        phrase: gas mortar sentry
+        keys: [Down, Up, Right, Down, Left]
+  - name: Emplacements
+    macros:
+      - name: MD-6 Anti-Personnel Minefield
+        phrase: anti personnel minefield
+        keys: [Down, Left, Up, Right]
+      - name: MD-I4 Incendiary Mines
+        phrase: incendiary mines
+        keys: [Down, Left, Left, Down]
+      - name: MD-17 Anti-Tank Mines
+        phrase: anti tank mines
+        keys: [Down, Left, Up, Up]
+      - name: FX-12 Shield Generator Relay
+        phrase: shield generator relay
+        keys: [Down, Down, Left, Right, Left, Right]
+      - name: E/MG-101 HMG Emplacement
+        phrase: hmg emplacement
+        keys: [Down, Up, Left, Right, Right, Left]
+      - name: E/GL-21 Grenadier Battlement
+        phrase: grenadier battlement
+        keys: [Down, Right, Down, Left, Right]
+      - name: MD-8 Gas Mines
+        phrase: gas mines
+        keys: [Down, Left, Left, Right]
+      - name: E/AT-12 Anti-Tank Emplacement
+        phrase: anti tank emplacement
+        keys: [Down, Up, Left, Right, Right, Right]
+  - name: Mission Stratagems
+    macros:
+      - name: Buzzard Rearm
+        phrase: buzzard rearm
+        keys: [Up, Left, Down, Right, Up, Up]
+      - name: Eagle Rearm
+        phrase: eagle rearm
+        keys: [Up, Up, Left, Up, Right]
+      - name: Call In Super Destroyer
+        phrase: super destroyer
+        keys: [Up, Up, Down, Down, Left, Right, Left, Right]
+      - name: Reinforce
+        phrase: reinforce
+        keys: [Up, Down, Right, Left, Up]
+      - name: Resupply
+        phrase: resupply
+        keys: [Down, Down, Up, Right]
+      - name: SOS Beacon
+        phrase: sos beacon
+        keys: [Up, Down, Right, Up]
+      - name: SSSD Delivery
+        phrase: sssd delivery
+        keys: [Down, Down, Down, Up, Up]
+      - name: SSSD Delivery (Long)
+        phrase: sssd delivery long
+        keys: [Down, Down, Down, Down, Down, Up, Up]
+      - name: Cargo Container
+        phrase: cargo container
+        keys: [Up, Up, Down, Down, Right, Down]
+      - name: Upload Data
+        phrase: upload data
+        keys: [Left, Right, Up, Up, Up]
+      - name: Tactical Video Camera
+        phrase: tactical video camera
+        keys: [Right, Down, Down, Up, Left, Left, Up]
+      - name: Tectonic Drill
+        phrase: tectonic drill
+        keys: [Up, Down, Up, Down, Up, Down]
+      - name: Super Earth Flag
+        phrase: super earth flag
+        keys: [Down, Up, Down, Up]
+      - name: NUX-223 Hellbomb
+        phrase: hellbomb
+        keys: [Down, Up, Left, Down, Up, Right, Down, Up]
+      - name: Seismic Probe
+        phrase: seismic probe
+        keys: [Up, Up, Left, Right, Down, Down]
+      - name: SEAF Artillery
+        phrase: seaf artillery
+        keys: [Right, Up, Up, Down]
+      - name: Activate E-711 Extraction Drill
+        phrase: extraction drill
+        keys: [Down, Down, Left, Left, Down, Down]
+      - name: Reinforcement Pods
+        phrase: reinforcement pods
+        keys: [Left, Right, Up, Up, Up]
+      - name: Prospecting Drill
+        phrase: prospecting drill
+        keys: [Down, Down, Left, Right, Down, Down]
+      - name: Portable Comms Relay
+        phrase: portable comms relay
+        keys: [Up, Up, Down, Down, Left, Left, Down]
+      - name: Hive Breaker Drill
+        phrase: hive breaker drill
+        keys: [Left, Up, Down, Right, Down, Down]
+      - name: Dark Fluid Vessel
+        phrase: dark fluid vessel
+        keys: [Up, Left, Right, Down, Up, Up]
+      - name: Aquifer Drill
+        phrase: aquifer drill
+        keys: [Left, Left, Left, Up, Down, Right, Down, Down]
+      - name: Orbital Illumination Flare
+        phrase: orbital illumination flare
+        keys: [Right, Right, Left, Left]

@@ -1,0 +1,110 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:VibeAttack.App.ViewModels"
+        x:Class="VibeAttack.App.Views.SettingsWindow"
+        x:DataType="vm:SettingsViewModel"
+        Title="Settings — Vibe Attack"
+        Width="540"
+        Height="560"
+        MinWidth="480"
+        MinHeight="480"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False">
+
+  <Grid RowDefinitions="Auto,*,Auto" Margin="24">
+    <!-- Header -->
+    <StackPanel Grid.Row="0" Spacing="4" Margin="0,0,0,18">
+      <TextBlock Text="Settings" FontSize="20" FontWeight="SemiBold" />
+      <TextBlock Text="Changes are saved immediately to config.yaml."
+                 FontSize="12"
+                 Foreground="{StaticResource TextSecondaryBrush}" />
+    </StackPanel>
+
+    <!-- Form -->
+    <Border Grid.Row="1" Classes="card" Padding="20">
+      <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="16">
+
+          <StackPanel Spacing="6">
+            <TextBlock Text="ACTIVE PROFILE" Classes="section-label" />
+            <ComboBox ItemsSource="{Binding AvailableProfiles}"
+                      SelectedItem="{Binding SelectedProfile}"
+                      HorizontalAlignment="Stretch" />
+          </StackPanel>
+
+          <StackPanel Spacing="6">
+            <TextBlock Text="WAKE PHRASES (COMMA-SEPARATED)" Classes="section-label" />
+            <TextBox Text="{Binding WakePhrasesText}"
+                     Watermark="calling, requesting" />
+          </StackPanel>
+
+          <StackPanel Spacing="6">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="MATCH CONFIDENCE THRESHOLD" Classes="section-label" />
+              <TextBlock Grid.Column="1"
+                         Text="{Binding MatchThresholdPercentText}"
+                         Classes="mono"
+                         FontSize="12"
+                         FontWeight="SemiBold"
+                         Foreground="{StaticResource AccentBrush}" />
+            </Grid>
+            <Slider Minimum="0.40"
+                    Maximum="0.98"
+                    Value="{Binding MatchThreshold}"
+                    TickFrequency="0.01" />
+            <Grid ColumnDefinitions="*,*">
+              <TextBlock Text="40% (More lenient)" FontSize="11" Foreground="{StaticResource TextMutedBrush}" />
+              <TextBlock Grid.Column="1" Text="98% (Stricter)" FontSize="11" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Right" />
+            </Grid>
+          </StackPanel>
+
+          <Grid ColumnDefinitions="*,14,*">
+            <StackPanel Grid.Column="0" Spacing="6">
+              <TextBlock Text="STRATAGEM OPENER KEY" Classes="section-label" />
+              <ComboBox ItemsSource="{Binding OpenerKeys}"
+                        SelectedItem="{Binding SelectedOpenerKey}"
+                        HorizontalAlignment="Stretch" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Spacing="6">
+              <TextBlock Text="OPENER MODE" Classes="section-label" />
+              <ComboBox ItemsSource="{Binding OpenerModes}"
+                        SelectedItem="{Binding SelectedOpenerMode}"
+                        HorizontalAlignment="Stretch" />
+            </StackPanel>
+          </Grid>
+
+          <Grid ColumnDefinitions="*,12,*,12,*">
+            <StackPanel Grid.Column="0" Spacing="6">
+              <TextBlock Text="OPENER DELAY (MS)" Classes="section-label" />
+              <NumericUpDown Value="{Binding OpenerDelayMs}" Minimum="10" Maximum="500" Increment="10" FormatString="0" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Spacing="6">
+              <TextBlock Text="KEY DWELL (MS)" Classes="section-label" />
+              <NumericUpDown Value="{Binding KeyDwellMs}" Minimum="15" Maximum="250" Increment="5" FormatString="0" />
+            </StackPanel>
+            <StackPanel Grid.Column="4" Spacing="6">
+              <TextBlock Text="KEY GAP (MS)" Classes="section-label" />
+              <NumericUpDown Value="{Binding KeyGapMs}" Minimum="15" Maximum="250" Increment="5" FormatString="0" />
+            </StackPanel>
+          </Grid>
+
+          <Border IsVisible="{Binding HasError}"
+                  Background="#38191B"
+                  BorderBrush="#6B292D"
+                  BorderThickness="1"
+                  CornerRadius="8"
+                  Padding="12">
+            <TextBlock Text="{Binding ErrorMessage}" Foreground="#F87171" TextWrapping="Wrap" />
+          </Border>
+
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
+
+    <!-- Actions -->
+    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,18,0,0">
+      <Button Content="Cancel" Classes="secondary" Command="{Binding CancelCommand}" />
+      <Button Content="Save Changes" Classes="primary" Command="{Binding SaveCommand}" />
+    </StackPanel>
+  </Grid>
+</Window>

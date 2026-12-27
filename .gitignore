@@ -1,50 +1,40 @@
-/target/
+# .NET build outputs
+bin/
+obj/
+out/
+dist/
 
-# ── GSD baseline (auto-generated) ──
-.gsd-id
-.mcp.json
-.bg-shell/
-.DS_Store
-Thumbs.db
+# Portable runtime data & downloaded models
+models/
+/config.yaml
+*.tar.bz2
+*.tar.gz
+*.zip
+
+# IDE / OS
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
 *.swp
 *.swo
 *~
-.idea/
-.vscode/
-*.code-workspace
-.env
-.env.*
-!.env.example
-node_modules/
-.next/
-dist/
-build/
-__pycache__/
-*.pyc
-.venv/
-venv/
-target/
-vendor/
+.DS_Store
+Thumbs.db
 *.log
+*.code-workspace
 coverage/
 .cache/
 tmp/
-/config.yaml
-*.AppImage
+.env
+.env.*
+!.env.example
+
+# Misc
 /.gsd/
 /.planning/
-
-# ── GSD baseline (auto-generated) ──
 .gsd
-nul
-nul.*
-con
-con.*
-prn
-prn.*
-aux
-aux.*
-com[1-9]
-com[1-9].*
-lpt[1-9]
-lpt[1-9].*
+.gsd-id
+.mcp.json
+.bg-shell/

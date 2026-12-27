@@ -1,0 +1,390 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:VibeAttack.App.ViewModels"
+             xmlns:models="using:VibeAttack.App.Models"
+             x:Class="VibeAttack.App.Views.WizardView"
+             x:DataType="vm:WizardViewModel">
+
+  <Grid RowDefinitions="Auto,*,Auto" Margin="32,26">
+
+    <!-- Header & Step Indicators -->
+    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,22">
+      <StackPanel Spacing="6">
+        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <Border Background="#262011" BorderBrush="#6B5312" BorderThickness="1" CornerRadius="999" Padding="10,3">
+            <TextBlock Text="SETUP WIZARD" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" LetterSpacing="0.6" />
+          </Border>
+          <TextBlock Text="{Binding StepHeaderText}" FontSize="12" FontWeight="Medium" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+        </StackPanel>
+        <TextBlock Text="{Binding StepTitle}" FontSize="24" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+        <TextBlock Text="{Binding StepSubtitle}" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" MaxWidth="680" HorizontalAlignment="Left" />
+      </StackPanel>
+
+      <!-- Step progress dots -->
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top" Margin="16,6,0,0">
+        <Border Width="28" Height="6" CornerRadius="3" Background="{Binding Step1Bg}" />
+        <Border Width="28" Height="6" CornerRadius="3" Background="{Binding Step2Bg}" />
+        <Border Width="28" Height="6" CornerRadius="3" Background="{Binding Step3Bg}" />
+        <Border Width="28" Height="6" CornerRadius="3" Background="{Binding Step4Bg}" />
+      </StackPanel>
+    </Grid>
+
+    <!-- Step Content Card -->
+    <Border Grid.Row="1" Classes="card" Padding="28">
+      <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <Panel>
+
+          <!-- Step 1: Microphone -->
+          <StackPanel IsVisible="{Binding IsStep1}" Spacing="20" MaxWidth="640" HorizontalAlignment="Left">
+            <StackPanel Spacing="8">
+              <TextBlock Text="MICROPHONE INPUT" Classes="section-label" />
+              <Grid ColumnDefinitions="*,Auto">
+                <ComboBox Grid.Column="0"
+                          ItemsSource="{Binding Microphones}"
+                          SelectedItem="{Binding SelectedMicrophone}"
+                          HorizontalAlignment="Stretch"
+                          MinWidth="360">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="models:MicrophoneOption">
+                      <TextBlock Text="{Binding DisplayName}" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+                <Button Grid.Column="1"
+                        Content="Refresh"
+                        Classes="secondary"
+                        Margin="10,0,0,0"
+                        Command="{Binding RefreshMicrophonesCommand}" />
+              </Grid>
+            </StackPanel>
+
+            <Border Classes="card-elevated" Padding="18">
+              <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Text="Live Input Level" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                  <TextBlock Grid.Column="1" Text="Speak normally to test" FontSize="12" Foreground="{StaticResource TextMutedBrush}" />
+                </Grid>
+                <ProgressBar Minimum="0"
+                             Maximum="100"
+                             Value="{Binding MicLevel}"
+                             Height="12"
+                             CornerRadius="6"
+                             Foreground="{StaticResource SuccessBrush}" />
+                <TextBlock Text="Tip: A steady bar around 30–70% when speaking gives the best offline accuracy."
+                           FontSize="12"
+                           Foreground="{StaticResource TextSecondaryBrush}"
+                           TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
+
+            <Border IsVisible="{Binding MicError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                    Background="#38191B" BorderBrush="#6B292D" BorderThickness="1" CornerRadius="8" Padding="14">
+              <TextBlock Text="{Binding MicError}" Foreground="#F87171" TextWrapping="Wrap" />
+            </Border>
+          </StackPanel>
+
+          <!-- Step 2: Voice Model -->
+          <StackPanel IsVisible="{Binding IsStep2}" Spacing="20" MaxWidth="660" HorizontalAlignment="Left">
+            <Border Classes="card-elevated" Padding="18">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="6" Margin="0,0,16,0">
+                  <TextBlock Text="Sherpa-ONNX Streaming Zipformer (English)" FontSize="15" FontWeight="SemiBold" />
+                  <TextBlock Text="Offline int8 quantized model — fast, private, and works without internet after install."
+                             FontSize="12"
+                             Foreground="{StaticResource TextSecondaryBrush}"
+                             TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding ModelPathDisplay}"
+                             Classes="mono"
+                             FontSize="11"
+                             Foreground="{StaticResource TextMutedBrush}"
+                             TextWrapping="Wrap"
+                             Margin="0,4,0,0" />
+                </StackPanel>
+                <Border Grid.Column="1"
+                        Background="{Binding ModelBadgeBg}"
+                        BorderBrush="{Binding ModelBadgeBorder}"
+                        BorderThickness="1"
+                        CornerRadius="999"
+                        Padding="12,5"
+                        VerticalAlignment="Top">
+                  <TextBlock Text="{Binding ModelBadgeText}"
+                             Foreground="{Binding ModelBadgeFg}"
+                             FontSize="12"
+                             FontWeight="SemiBold" />
+                </Border>
+              </Grid>
+            </Border>
+
+            <StackPanel IsVisible="{Binding NeedsModelDownload}" Orientation="Horizontal" Spacing="10">
+              <Button Content="Download Voice Model"
+                      Classes="primary"
+                      Command="{Binding DownloadModelCommand}"
+                      IsEnabled="{Binding CanStartDownload}" />
+              <Button Content="Cancel Download"
+                      Classes="secondary"
+                      Command="{Binding CancelDownloadCommand}"
+                      IsVisible="{Binding IsDownloading}" />
+            </StackPanel>
+
+            <StackPanel IsVisible="{Binding IsModelInstalled}" Spacing="4">
+              <TextBlock Text="Model files are installed and ready. You can continue to the next step."
+                         Foreground="{StaticResource SuccessBrush}"
+                         FontWeight="Medium" />
+            </StackPanel>
+
+            <Border Classes="card-elevated"
+                    Padding="16"
+                    IsVisible="{Binding DownloadStatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Text="{Binding DownloadStatusText}" FontWeight="Medium" />
+                  <TextBlock Grid.Column="1"
+                             Text="{Binding DownloadDetailText}"
+                             Classes="mono"
+                             FontSize="12"
+                             Foreground="{StaticResource TextSecondaryBrush}" />
+                </Grid>
+                <ProgressBar Minimum="0"
+                             Maximum="100"
+                             Value="{Binding DownloadProgressPercent}"
+                             IsIndeterminate="{Binding IsDownloadIndeterminate}"
+                             Height="10"
+                             CornerRadius="5"
+                             Foreground="{StaticResource AccentBrush}" />
+              </StackPanel>
+            </Border>
+
+            <Border IsVisible="{Binding HasDownloadError}"
+                    Background="#38191B" BorderBrush="#6B292D" BorderThickness="1" CornerRadius="8" Padding="14">
+              <TextBlock Text="{Binding DownloadError}" Foreground="#F87171" TextWrapping="Wrap" />
+            </Border>
+          </StackPanel>
+
+          <!-- Step 3: Game & System Setup -->
+          <Grid IsVisible="{Binding IsStep3}" ColumnDefinitions="*,24,*" MaxWidth="860" HorizontalAlignment="Left">
+            <!-- Left: Game Settings -->
+            <StackPanel Grid.Column="0" Spacing="16">
+              <StackPanel Spacing="6">
+                <TextBlock Text="WAKE PHRASES (COMMA-SEPARATED)" Classes="section-label" />
+                <TextBox Text="{Binding WakePhrasesText}"
+                         Watermark="calling, requesting" />
+                <TextBlock Text="Commands only trigger when preceded by a wake phrase to avoid accidental chat triggers."
+                           FontSize="11"
+                           Foreground="{StaticResource TextMutedBrush}"
+                           TextWrapping="Wrap" />
+              </StackPanel>
+
+              <Grid ColumnDefinitions="*,14,*">
+                <StackPanel Grid.Column="0" Spacing="6">
+                  <TextBlock Text="OPENER KEY" Classes="section-label" />
+                  <ComboBox ItemsSource="{Binding OpenerKeys}"
+                            SelectedItem="{Binding SelectedOpenerKey}"
+                            HorizontalAlignment="Stretch" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                  <TextBlock Text="OPENER MODE" Classes="section-label" />
+                  <ComboBox ItemsSource="{Binding OpenerModes}"
+                            SelectedItem="{Binding SelectedOpenerMode}"
+                            HorizontalAlignment="Stretch" />
+                </StackPanel>
+              </Grid>
+
+              <Grid ColumnDefinitions="*,12,*,12,*">
+                <StackPanel Grid.Column="0" Spacing="6">
+                  <TextBlock Text="OPENER DELAY (MS)" Classes="section-label" />
+                  <NumericUpDown Value="{Binding OpenerDelayMs}" Minimum="10" Maximum="500" Increment="10" FormatString="0" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                  <TextBlock Text="KEY DWELL (MS)" Classes="section-label" />
+                  <NumericUpDown Value="{Binding KeyDwellMs}" Minimum="15" Maximum="250" Increment="5" FormatString="0" />
+                </StackPanel>
+                <StackPanel Grid.Column="4" Spacing="6">
+                  <TextBlock Text="KEY GAP (MS)" Classes="section-label" />
+                  <NumericUpDown Value="{Binding KeyGapMs}" Minimum="15" Maximum="250" Increment="5" FormatString="0" />
+                </StackPanel>
+              </Grid>
+            </StackPanel>
+
+            <!-- Right: OS Readiness Panel -->
+            <Border Grid.Column="2" Classes="card-elevated" Padding="18" VerticalAlignment="Top">
+              <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Text="SYSTEM INPUT READINESS" Classes="section-label" VerticalAlignment="Center" />
+                  <Border Grid.Column="1"
+                          Background="{Binding InputStatusBg}"
+                          BorderBrush="{Binding InputStatusBorder}"
+                          BorderThickness="1"
+                          CornerRadius="999"
+                          Padding="10,3">
+                    <TextBlock Text="{Binding InputStatusBadgeText}"
+                               Foreground="{Binding InputStatusFg}"
+                               FontSize="11"
+                               FontWeight="SemiBold" />
+                  </Border>
+                </Grid>
+
+                <TextBlock Text="{Binding InputStatusSummary}"
+                           Foreground="{StaticResource TextPrimaryBrush}"
+                           FontSize="13"
+                           TextWrapping="Wrap" />
+
+                <Border IsVisible="{Binding HasFixInstructions}"
+                        Background="#141720"
+                        BorderBrush="{StaticResource BorderStrongBrush}"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        Padding="12">
+                  <TextBlock Text="{Binding InputStatusFixInstructions}"
+                             Classes="mono"
+                             FontSize="11"
+                             Foreground="{StaticResource TextSecondaryBrush}"
+                             TextWrapping="Wrap" />
+                </Border>
+
+                <Button Content="Re-check"
+                        Classes="secondary"
+                        HorizontalAlignment="Left"
+                        Command="{Binding RecheckEnvironmentCommand}" />
+              </StackPanel>
+            </Border>
+          </Grid>
+
+          <!-- Step 4: Live Voice Test -->
+          <StackPanel IsVisible="{Binding IsStep4}" Spacing="18" MaxWidth="680" HorizontalAlignment="Left">
+            <Border Classes="card-elevated" Padding="16">
+              <StackPanel Spacing="8">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Text="{Binding TestStatusMessage}" FontWeight="SemiBold" />
+                  <Button Grid.Column="1"
+                          Content="Restart Test"
+                          Classes="ghost"
+                          Command="{Binding RestartVoiceTestCommand}" />
+                </Grid>
+                <ProgressBar Minimum="0"
+                             Maximum="100"
+                             Value="{Binding MicLevel}"
+                             Height="6"
+                             CornerRadius="3"
+                             Foreground="{StaticResource SuccessBrush}" />
+              </StackPanel>
+            </Border>
+
+            <Border Classes="card-elevated" Padding="18">
+              <StackPanel Spacing="8">
+                <TextBlock Text="LIVE TRANSCRIPT" Classes="section-label" />
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <TextBlock Text="Hearing:" Foreground="{StaticResource TextMutedBrush}" FontSize="15" />
+                  <TextBlock Text="{Binding LiveTranscript}"
+                             FontSize="15"
+                             FontWeight="Medium"
+                             Foreground="{StaticResource TextPrimaryBrush}"
+                             TextWrapping="Wrap" />
+                </StackPanel>
+                <TextBlock Text="Try saying &quot;Calling Machine Gun&quot; or &quot;Requesting Resupply&quot;"
+                           FontSize="12"
+                           Foreground="{StaticResource AccentBrush}" />
+              </StackPanel>
+            </Border>
+
+            <!-- Success match card -->
+            <Border IsVisible="{Binding HasLastMatch}"
+                    Background="#132F20"
+                    BorderBrush="#1F5939"
+                    BorderThickness="1"
+                    CornerRadius="10"
+                    Padding="20">
+              <StackPanel Spacing="10">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Border Background="#1C4B31" CornerRadius="999" Padding="9,2">
+                    <TextBlock Text="MATCHED" FontSize="11" FontWeight="SemiBold" Foreground="#4ADE80" />
+                  </Border>
+                  <TextBlock Text="No keys were sent (test mode)" FontSize="12" Foreground="#86EFAC" VerticalAlignment="Center" />
+                </StackPanel>
+
+                <TextBlock Text="{Binding LastMatchCommandName}"
+                           FontSize="20"
+                           FontWeight="SemiBold"
+                           Foreground="#ECFDF5" />
+
+                <WrapPanel Orientation="Horizontal">
+                  <Border Classes="key-chip" Margin="0,0,10,6">
+                    <TextBlock Text="{Binding LastMatchKeysPreview}" Classes="mono" FontSize="12" Foreground="{StaticResource TextPrimaryBrush}" />
+                  </Border>
+                  <TextBlock Text="{Binding LastMatchScoreText, StringFormat='Confidence: {0}'}"
+                             FontSize="12"
+                             Foreground="#BBF7D0"
+                             VerticalAlignment="Center"
+                             Margin="0,0,14,6" />
+                  <TextBlock Text="{Binding LastMatchLatencyText, StringFormat='Latency: {0}'}"
+                             FontSize="12"
+                             Foreground="#BBF7D0"
+                             VerticalAlignment="Center"
+                             Margin="0,0,0,6" />
+                </WrapPanel>
+              </StackPanel>
+            </Border>
+
+            <!-- Miss / feedback card -->
+            <Border IsVisible="{Binding HasLastMiss}"
+                    Background="#2A2112"
+                    BorderBrush="#6B5312"
+                    BorderThickness="1"
+                    CornerRadius="10"
+                    Padding="20">
+              <StackPanel Spacing="8">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Border Background="#423310" CornerRadius="999" Padding="9,2">
+                    <TextBlock Text="{Binding LastMissBadgeText}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                  </Border>
+                  <TextBlock Text="No keys were sent" FontSize="12" Foreground="#FDE68A" VerticalAlignment="Center" />
+                </StackPanel>
+
+                <TextBlock Text="{Binding LastMissSummary}"
+                           FontSize="16"
+                           FontWeight="SemiBold"
+                           Foreground="#FEF3C7"
+                           TextWrapping="Wrap" />
+
+                <TextBlock Text="{Binding LastMissDetail}"
+                           FontSize="12"
+                           Foreground="{StaticResource TextSecondaryBrush}"
+                           TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
+
+            <Border IsVisible="{Binding HasTestError}"
+                    Background="#38191B" BorderBrush="#6B292D" BorderThickness="1" CornerRadius="8" Padding="14">
+              <TextBlock Text="{Binding TestError}" Foreground="#F87171" TextWrapping="Wrap" />
+            </Border>
+          </StackPanel>
+
+        </Panel>
+      </ScrollViewer>
+    </Border>
+
+    <!-- Footer Navigation -->
+    <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto" Margin="0,20,0,0">
+      <Button Grid.Column="0"
+              Content="Cancel"
+              Classes="ghost"
+              IsVisible="{Binding CanCancel}"
+              Command="{Binding CancelCommand}" />
+
+      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10">
+        <Button Content="Back"
+                Classes="secondary"
+                IsEnabled="{Binding CanGoBack}"
+                Command="{Binding BackCommand}" />
+        <Button Content="Next"
+                Classes="primary"
+                IsVisible="{Binding ShowNextButton}"
+                IsEnabled="{Binding CanGoNext}"
+                Command="{Binding NextCommand}" />
+        <Button Content="Finish Setup"
+                Classes="primary"
+                IsVisible="{Binding ShowFinishButton}"
+                Command="{Binding FinishCommand}" />
+      </StackPanel>
+    </Grid>
+  </Grid>
+</UserControl>
