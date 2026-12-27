@@ -4,6 +4,17 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    groups:
+      avalonia:
+        patterns:
+          - "Avalonia*"
+    ignore:
+      - dependency-name: "Avalonia*"
+        update-types:
+          - "version-update:semver-major"
+      - dependency-name: "Microsoft.NET.Test.Sdk"
+        update-types:
+          - "version-update:semver-major"
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

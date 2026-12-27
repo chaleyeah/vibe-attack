@@ -5,7 +5,7 @@ out/
 dist/
 
 # Portable runtime data & downloaded models
-models/
+/models/
 /config.yaml
 *.tar.bz2
 *.tar.gz

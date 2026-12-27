@@ -21,10 +21,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup .NET 8
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '8.0.x'
 
@@ -51,6 +51,15 @@ jobs:
 
       - name: Restore dependencies
         run: dotnet restore VibeAttack.sln
+
+      - name: Audit NuGet packages for vulnerabilities
+        run: |
+          OUTPUT=$(dotnet list VibeAttack.sln package --vulnerable --include-transitive)
+          echo "$OUTPUT"
+          if echo "$OUTPUT" | grep -q "has the following vulnerable packages"; then
+            echo "::error::One or more vulnerable NuGet packages were found."
+            exit 1
+          fi
 
       - name: Run unit tests
         run: dotnet test VibeAttack.sln -c Release --no-restore
