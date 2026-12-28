@@ -13,7 +13,7 @@ public interface ISpeechEngine : IDisposable
 
     bool IsHotwordsActive { get; }
 
-    void Load(string modelDir, IReadOnlyList<string>? hotwordPhrases = null);
+    void Load(string modelDir, IReadOnlyList<string>? hotwordPhrases = null, IReadOnlyList<string>? wakePhrases = null);
 
     void FeedAudio(float[] samples16k);
 
@@ -42,6 +42,7 @@ public sealed class SherpaSpeechEngine : ISpeechEngine
     private volatile bool _resetRequested;
     private volatile bool _isLoaded;
     private volatile bool _isHotwordsActive;
+    private HashSet<string> _wakePhrases = new(StringComparer.Ordinal);
     private bool _disposed;
 
     public bool IsLoaded => _isLoaded;
@@ -50,7 +51,7 @@ public sealed class SherpaSpeechEngine : ISpeechEngine
 
     public event Action<SpeechRecognitionEvent>? Recognized;
 
-    public void Load(string modelDir, IReadOnlyList<string>? hotwordPhrases = null)
+    public void Load(string modelDir, IReadOnlyList<string>? hotwordPhrases = null, IReadOnlyList<string>? wakePhrases = null)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 
@@ -63,6 +64,7 @@ public sealed class SherpaSpeechEngine : ISpeechEngine
         {
             UnloadCore();
 
+            _wakePhrases = BuildNormalizedWakeSet(wakePhrases);
             var recognizer = CreateRecognizerWithFallback(files, hotwordPhrases, out var hotwordsTempPath, out var usedHotwords);
             _recognizer = recognizer;
             _stream = recognizer.CreateStream();
@@ -176,6 +178,7 @@ public sealed class SherpaSpeechEngine : ISpeechEngine
     private void WorkerLoop()
     {
         var gate = new SpeechActivityGate();
+        var normalizer = new SpeechGainNormalizer();
         var tailFlushSilence = new float[9600]; // 0.6s @ 16 kHz
         string lastPartial = string.Empty;
         Stopwatch? utteranceWatch = null;
@@ -194,6 +197,7 @@ public sealed class SherpaSpeechEngine : ISpeechEngine
             {
                 _resetRequested = false;
                 gate.Reset();
+                normalizer.Reset();
                 lastPartial = string.Empty;
                 utteranceWatch = null;
                 lastChangeWatch = null;
@@ -218,7 +222,8 @@ public sealed class SherpaSpeechEngine : ISpeechEngine
 
                     foreach (var buffer in toFeed)
                     {
-                        _stream.AcceptWaveform(SampleRate, buffer);
+                        var normalized = normalizer.Process(buffer, gate.OpenThreshold);
+                        _stream.AcceptWaveform(SampleRate, normalized);
                     }
 
                     while (_recognizer.IsReady(_stream))
@@ -229,13 +234,26 @@ public sealed class SherpaSpeechEngine : ISpeechEngine
                     var result = _recognizer.GetResult(_stream);
                     var text = result.Text.Trim();
                     var isEndpoint = _recognizer.IsEndpoint(_stream);
+                    var isWakeOnly = !string.IsNullOrEmpty(text) && IsWakeOnlyText(text);
 
                     if (!string.IsNullOrEmpty(text) && utteranceWatch is null)
                     {
                         utteranceWatch = Stopwatch.StartNew();
                     }
 
-                    if (isEndpoint)
+                    if (isEndpoint && isWakeOnly && !closedByHangover)
+                    {
+                        // Hold the stream open if the speaker paused briefly right after saying the wake word
+                        // (e.g. "Requesting..." -> breath -> "Orbital 380mm barrage").
+                        if (!string.Equals(text, lastPartial, StringComparison.Ordinal))
+                        {
+                            lastPartial = text;
+                            lastChangeWatch = Stopwatch.StartNew();
+                            var latency = utteranceWatch?.ElapsedMilliseconds ?? 0;
+                            emitEvent = new SpeechRecognitionEvent(text, IsFinal: false, LatencyMs: latency);
+                        }
+                    }
+                    else if (isEndpoint)
                     {
                         if (!string.IsNullOrEmpty(text))
                         {
@@ -352,13 +370,116 @@ public sealed class SherpaSpeechEngine : ISpeechEngine
 
     private static void WarmupStream(OnlineRecognizer recognizer, OnlineStream stream)
     {
-        // Feed 0.25s of silence to warm the encoder's left-context cache before the first word.
-        var silence = new float[4000];
+        // Feed 0.40s of silence so one full chunk-16 (320ms+) Zipformer decode executes cleanly.
+        var silence = new float[6400];
         stream.AcceptWaveform(SampleRate, silence);
         while (recognizer.IsReady(stream))
         {
             recognizer.Decode(stream);
         }
+    }
+
+    private bool IsWakeOnlyText(string text)
+    {
+        if (_wakePhrases.Count == 0)
+        {
+            return false;
+        }
+
+        var normalized = NormalizeWakeText(text);
+        if (normalized.Length == 0)
+        {
+            return false;
+        }
+
+        if (_wakePhrases.Contains(normalized))
+        {
+            return true;
+        }
+
+        if (!normalized.Contains(' '))
+        {
+            foreach (var wake in _wakePhrases)
+            {
+                if (!wake.Contains(' ') && wake.Length >= 5 && LevenshteinDistance(normalized, wake) <= 1)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static HashSet<string> BuildNormalizedWakeSet(IReadOnlyList<string>? wakePhrases)
+    {
+        var set = new HashSet<string>(StringComparer.Ordinal);
+        if (wakePhrases is null)
+        {
+            return set;
+        }
+
+        foreach (var wake in wakePhrases)
+        {
+            var normalized = NormalizeWakeText(wake);
+            if (normalized.Length > 0)
+            {
+                set.Add(normalized);
+            }
+        }
+
+        return set;
+    }
+
+    private static string NormalizeWakeText(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return string.Empty;
+        }
+
+        var sb = new StringBuilder(raw.Length);
+        var lastSpace = true;
+        foreach (var ch in raw)
+        {
+            if (char.IsLetterOrDigit(ch))
+            {
+                sb.Append(char.ToUpperInvariant(ch));
+                lastSpace = false;
+            }
+            else if (!lastSpace)
+            {
+                sb.Append(' ');
+                lastSpace = true;
+            }
+        }
+
+        return sb.ToString().Trim();
+    }
+
+    private static int LevenshteinDistance(string a, string b)
+    {
+        if (a.Length == 0) return b.Length;
+        if (b.Length == 0) return a.Length;
+
+        var prev = new int[b.Length + 1];
+        var curr = new int[b.Length + 1];
+        for (var j = 0; j <= b.Length; j++) prev[j] = j;
+
+        for (var i = 1; i <= a.Length; i++)
+        {
+            curr[0] = i;
+            var ca = a[i - 1];
+            for (var j = 1; j <= b.Length; j++)
+            {
+                var cost = ca == b[j - 1] ? 0 : 1;
+                curr[j] = Math.Min(Math.Min(prev[j] + 1, curr[j - 1] + 1), prev[j - 1] + cost);
+            }
+
+            (prev, curr) = (curr, prev);
+        }
+
+        return prev[b.Length];
     }
 
     private static OnlineRecognizer CreateRecognizerWithFallback(
@@ -399,9 +520,9 @@ public sealed class SherpaSpeechEngine : ISpeechEngine
 
                 var beamConfig = BuildBaseConfig(files, numThreads);
                 beamConfig.DecodingMethod = "modified_beam_search";
-                beamConfig.MaxActivePaths = 4;
+                beamConfig.MaxActivePaths = 8;
                 beamConfig.HotwordsFile = hotwordsFile;
-                beamConfig.HotwordsScore = 2.0f;
+                beamConfig.HotwordsScore = 1.6f;
                 beamConfig.ModelConfig.ModelingUnit = "bpe";
                 beamConfig.ModelConfig.BpeVocab = bpeVocabPath!;
 
@@ -493,7 +614,7 @@ public sealed class SherpaSpeechEngine : ISpeechEngine
             },
             EnableEndpoint = 1,
             Rule1MinTrailingSilence = 2.0f,
-            Rule2MinTrailingSilence = 0.55f,
+            Rule2MinTrailingSilence = 0.80f,
             Rule3MinUtteranceLength = 10.0f
         };
     }

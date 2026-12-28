@@ -33,12 +33,14 @@ public sealed partial class CommandMatcher
     [
         (new Regex(@"\b(?:five hundred|500)\s*(?:kilograms?|kilos?|kg)\b", RegexOptions.Compiled), "500"),
         (new Regex(@"\b(?:five hundred|500kg)\b", RegexOptions.Compiled), "500"),
-        (new Regex(@"\b(?:one twenty|120)\s*(?:millimeters?|mm)\b", RegexOptions.Compiled), "120"),
-        (new Regex(@"\b(?:one twenty|120mm)\b", RegexOptions.Compiled), "120"),
-        (new Regex(@"\b(?:three eighty|380)\s*(?:millimeters?|mm)\b", RegexOptions.Compiled), "380"),
-        (new Regex(@"\b(?:three eighty|380mm)\b", RegexOptions.Compiled), "380"),
-        (new Regex(@"\b(?:one ten|110)\s*(?:millimeters?|mm)\b", RegexOptions.Compiled), "110"),
-        (new Regex(@"\b(?:one ten|110mm)\b", RegexOptions.Compiled), "110"),
+        (new Regex(@"\b(?:one\s+hundred\s+(?:and\s+)?twenty|one\s+twenty|120)\s*(?:millimeters?|mm)\b", RegexOptions.Compiled), "120"),
+        (new Regex(@"\b(?:one\s+hundred\s+(?:and\s+)?twenty|one\s+twenty|120mm)\b", RegexOptions.Compiled), "120"),
+        (new Regex(@"\b(?:three\s+hundred\s+(?:and\s+)?eighty|three\s+eighty|380)\s*(?:millimeters?|mm)\b", RegexOptions.Compiled), "380"),
+        (new Regex(@"\b(?:three\s+hundred\s+(?:and\s+)?eighty|three\s+eighty|380mm)\b", RegexOptions.Compiled), "380"),
+        (new Regex(@"\b(?:one\s+hundred\s+(?:and\s+)?ten|one\s+ten|110)\s*(?:millimeters?|mm)\b", RegexOptions.Compiled), "110"),
+        (new Regex(@"\b(?:one\s+hundred\s+(?:and\s+)?ten|one\s+ten|110mm)\b", RegexOptions.Compiled), "110"),
+        (new Regex(@"(?:barage|berage|baridge)\b", RegexOptions.Compiled), "barrage"),
+        (new Regex(@"\b(?:organ|orgo)\s+(?=(?:napalm|120|380|gatling|gas|airburst|smoke|ems|walking|laser|railcannon|precision|confetti|illumination)\b)", RegexOptions.Compiled), "orbital "),
         (new Regex(@"\banti\s+materiel\b", RegexOptions.Compiled), "anti material"),
         (new Regex(@"\bcanon\b", RegexOptions.Compiled), "cannon"),
         (new Regex(@"\botto\s+cannon\b", RegexOptions.Compiled), "autocannon"),
@@ -306,6 +308,56 @@ public sealed partial class CommandMatcher
             }
         }
 
+        // Unique-number anchor fallback: when a query contains exactly one distinctive numeric token
+        // (e.g. "380", "120", "500") that belongs to only ONE command in the profile, match it if at
+        // least one non-numeric word also matches that command strongly (rejecting nonsense like "random 380 banana").
+        if (bestScore < threshold && queryTokens.Length >= 2)
+        {
+            var queryNums = queryTokens.Where(t => t.Length > 0 && t.All(char.IsDigit)).ToList();
+            if (queryNums.Count == 1)
+            {
+                var anchorNum = queryNums[0];
+                MacroCommand? uniqueNumericCmd = null;
+                string[]? uniqueNumericTargets = null;
+                var numMatchCount = 0;
+
+                foreach (var command in commands)
+                {
+                    var target = Normalize(command.Phrase);
+                    if (target.Length == 0)
+                    {
+                        continue;
+                    }
+
+                    var targetTokens = target.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    if (targetTokens.Contains(anchorNum, StringComparer.Ordinal))
+                    {
+                        numMatchCount++;
+                        uniqueNumericCmd = command;
+                        uniqueNumericTargets = targetTokens;
+                        if (numMatchCount > 1)
+                        {
+                            break;
+                        }
+                    }
+                }
+
+                if (numMatchCount == 1 && uniqueNumericCmd is not null && uniqueNumericTargets is not null)
+                {
+                    var nonNumQuery = queryTokens.Where(t => !t.All(char.IsDigit));
+                    var nonNumTarget = uniqueNumericTargets.Where(t => !t.All(char.IsDigit)).ToArray();
+                    var hasWordSupport = nonNumQuery.Any(qt =>
+                        nonNumTarget.Any(tt => TokenSimilarity(qt, tt) >= 0.75));
+
+                    if (hasWordSupport)
+                    {
+                        bestCommand = uniqueNumericCmd;
+                        bestScore = Math.Max(bestScore, 0.88);
+                    }
+                }
+            }
+        }
+
         var status = bestScore >= threshold ? MatchStatus.Matched : MatchStatus.BelowThreshold;
 
         return new MatchResult(
@@ -370,13 +422,75 @@ public sealed partial class CommandMatcher
         {
             var compactQuery = query.Replace(" ", "", StringComparison.Ordinal);
             var compactTarget = target.Replace(" ", "", StringComparison.Ordinal);
-            var compactScore = compactQuery.Equals(compactTarget, StringComparison.Ordinal)
-                ? 0.99
-                : (0.75 * LevenshteinSimilarity(compactQuery, compactTarget)) + (0.25 * TokenSimilarity(compactQuery, compactTarget));
-
-            if (compactScore >= 0.82)
+            if (compactQuery.Length >= 6 && compactTarget.Length >= 6)
             {
-                return Math.Max(standardScore, compactScore);
+                var compactScore = compactQuery.Equals(compactTarget, StringComparison.Ordinal)
+                    ? 0.99
+                    : (0.75 * LevenshteinSimilarity(compactQuery, compactTarget)) + (0.25 * TokenSimilarity(compactQuery, compactTarget));
+
+                if (compactScore >= 0.82)
+                {
+                    return Math.Max(standardScore, compactScore);
+                }
+            }
+        }
+
+        // Shifted-boundary rescue for equal-length multi-word phrases (e.g. "orbital ne pombarrage" vs "orbital napalm barrage").
+        if (queryTokens.Length == targetTokens.Length && queryTokens.Length >= 3 && NumbersMatch(queryTokens, targetTokens))
+        {
+            var matchedTarget = new bool[targetTokens.Length];
+            var unmatchedQuery = new List<string>();
+            var matchedCount = 0;
+
+            foreach (var qToken in queryTokens)
+            {
+                var bestIdx = -1;
+                var bestSim = 0.0;
+                for (var i = 0; i < targetTokens.Length; i++)
+                {
+                    if (matchedTarget[i]) continue;
+                    var sim = TokenSimilarity(qToken, targetTokens[i]);
+                    if (sim > bestSim)
+                    {
+                        bestSim = sim;
+                        bestIdx = i;
+                    }
+                }
+
+                if (bestIdx >= 0 && bestSim >= 0.85)
+                {
+                    matchedTarget[bestIdx] = true;
+                    matchedCount++;
+                }
+                else
+                {
+                    unmatchedQuery.Add(qToken);
+                }
+            }
+
+            if (unmatchedQuery.Count >= 2)
+            {
+                var unmatchedTarget = new List<string>(unmatchedQuery.Count);
+                for (var i = 0; i < targetTokens.Length; i++)
+                {
+                    if (!matchedTarget[i]) unmatchedTarget.Add(targetTokens[i]);
+                }
+
+                if (unmatchedQuery.Count == unmatchedTarget.Count &&
+                    unmatchedQuery.Zip(unmatchedTarget).Any(p => Math.Abs(p.First.Length - p.Second.Length) >= 2))
+                {
+                    var uQ = string.Concat(unmatchedQuery);
+                    var uT = string.Concat(unmatchedTarget);
+                    var uCharSim = LevenshteinSimilarity(uQ, uT);
+                    var uPhonSim = LevenshteinSimilarity(PhoneticKey(uQ), PhoneticKey(uT));
+
+                    if (uCharSim >= 0.72 && uPhonSim >= 0.80)
+                    {
+                        var unmatchedAvg = (0.5 * uCharSim) + (0.5 * uPhonSim);
+                        var blendedScore = ((matchedCount * 1.0) + (unmatchedQuery.Count * unmatchedAvg)) / queryTokens.Length;
+                        return Math.Max(standardScore, blendedScore);
+                    }
+                }
             }
         }
 

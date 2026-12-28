@@ -274,4 +274,37 @@ public class CommandMatcherTests
         Assert.Equal(MatchStatus.Matched, result.Status);
         Assert.Equal(expectedName, result.MatchedCommand?.Name);
     }
+
+    [Theory]
+    [InlineData("CALLING ORGAN NAPALM BARRAGE", "Orbital Napalm Barrage")]
+    [InlineData("CALLING ORBITAL NE POMBARAGE", "Orbital Napalm Barrage")]
+    [InlineData("REQUESTING ORGO THREE EIGHTY MILLIMETER BARAGE", "Orbital 380mm HE Barrage")]
+    [InlineData("REQUESTING ORBITAL THREE EIGHTY MILLIMETER BAS", "Orbital 380mm HE Barrage")]
+    [InlineData("CALLING ORBITAL ONE HUNDRED TWENTY MILLIMETER BARRAGE", "Orbital 120mm HE Barrage")]
+    [InlineData("CALLING FIVE HUNDRED KILOGRAM BOMB", "Eagle 500kg Bomb")]
+    public void Match_Recording20261228Regressions_MatchesCorrectly(string transcript, string expectedName)
+    {
+        var matcher = new CommandMatcher();
+        var result = matcher.Match(transcript, DefaultWakePhrases, SampleCommands, 0.78);
+        Assert.Equal(MatchStatus.Matched, result.Status);
+        Assert.Equal(expectedName, result.MatchedCommand?.Name);
+    }
+
+    [Fact]
+    public void Match_UniqueNumberAnchorAndDisambiguation_RejectsUnrelatedOrConflicting()
+    {
+        var matcher = new CommandMatcher();
+
+        var nonsense = matcher.Match("CALLING RANDOM THREE EIGHTY BANANA", DefaultWakePhrases, SampleCommands, 0.78);
+        Assert.Equal(MatchStatus.BelowThreshold, nonsense.Status);
+        Assert.Null(nonsense.MatchedCommand);
+
+        var smokeOnly = SampleCommands.Where(c => c.Name == "Orbital Precision Strike").ToList();
+        var gasVsPrecision = matcher.Match("CALLING ORBITAL GAS STRIKE", DefaultWakePhrases, smokeOnly, 0.78);
+        Assert.Equal(MatchStatus.BelowThreshold, gasVsPrecision.Status);
+
+        var mg = matcher.Match("CALLING MACHINE GUN", DefaultWakePhrases, SampleCommands, 0.78);
+        Assert.Equal(MatchStatus.Matched, mg.Status);
+        Assert.Equal("MG-43 Machine Gun", mg.MatchedCommand?.Name);
+    }
 }

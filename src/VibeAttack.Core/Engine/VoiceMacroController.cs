@@ -45,6 +45,7 @@ public sealed class VoiceMacroController : IDisposable
     private MacroProfile? _activeProfile;
     private IReadOnlyList<MacroCommand> _commands = [];
     private string? _loadedModelDir;
+    private string? _loadedHotwordsSignature;
     private bool _recognitionOnlyMode;
     private bool _disposed;
 
@@ -193,16 +194,21 @@ public sealed class VoiceMacroController : IDisposable
                 throw new FileNotFoundException($"Speech model is not installed at '{modelDir}'.");
             }
 
-            if (!_speech.IsLoaded || !string.Equals(_loadedModelDir, modelDir, StringComparison.OrdinalIgnoreCase))
+            var hotwords = BuildHotwords(cfgSnapshot.WakePhrases, commandsSnapshot);
+            var hotwordsSig = string.Join('\n', hotwords.OrderBy(h => h, StringComparer.OrdinalIgnoreCase));
+
+            if (!_speech.IsLoaded
+                || !string.Equals(_loadedModelDir, modelDir, StringComparison.OrdinalIgnoreCase)
+                || !string.Equals(_loadedHotwordsSignature, hotwordsSig, StringComparison.Ordinal))
             {
-                var hotwords = BuildHotwords(cfgSnapshot.WakePhrases, commandsSnapshot);
                 await Task.Run(() =>
                 {
                     ct.ThrowIfCancellationRequested();
-                    _speech.Load(modelDir, hotwords);
+                    _speech.Load(modelDir, hotwords, cfgSnapshot.WakePhrases);
                 }, ct).ConfigureAwait(false);
 
                 _loadedModelDir = modelDir;
+                _loadedHotwordsSignature = hotwordsSig;
             }
             else
             {
@@ -249,9 +255,20 @@ public sealed class VoiceMacroController : IDisposable
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 
+        AppConfig toSave;
         lock (_stateLock)
         {
             _config.AudioDeviceName = deviceName;
+            toSave = _config.Clone();
+        }
+
+        try
+        {
+            _configStore.Save(toSave);
+        }
+        catch
+        {
+            // Non-fatal if config directory is read-only during mic switch.
         }
 
         if (_audio.IsCapturing || Status == ControllerStatus.Listening)
@@ -493,7 +510,7 @@ public sealed class VoiceMacroController : IDisposable
             var spoken = NormalizeForHotwords(wake);
             if (!string.IsNullOrEmpty(spoken))
             {
-                lines.Add($"{spoken} :2.5");
+                lines.Add($"{spoken} :2.0");
             }
         }
 
@@ -516,7 +533,8 @@ public sealed class VoiceMacroController : IDisposable
             "MAELSTROM", "BUZZARD", "WASP", "LEVELLER", "STERILIZER",
             "MAXIGUN", "MELTAGUN", "CREMATOR", "BASTION", "LUMBERER",
             "SILO", "SPEARGUN", "EPOCH", "APEX", "NOVA",
-            "HOVER", "WARP", "BREACHING", "DEFOLIATION"
+            "HOVER", "WARP", "BREACHING", "DEFOLIATION",
+            "BARRAGE", "MILLIMETER", "KILOGRAM"
         ];
         foreach (var word in distinctiveWords)
         {

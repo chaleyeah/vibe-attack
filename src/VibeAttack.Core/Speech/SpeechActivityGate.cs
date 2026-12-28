@@ -8,7 +8,7 @@ namespace VibeAttack.Core.Speech;
 public sealed class SpeechActivityGate
 {
     public const int DefaultPreRollSamples = 4000;   // 250 ms @ 16 kHz
-    public const int DefaultHangoverSamples = 19200; // 1.2 s @ 16 kHz
+    public const int DefaultHangoverSamples = 22400; // 1.4 s @ 16 kHz
     public const float DefaultMinOpenRms = 0.0025f;
     public const float DefaultFloorMultiplier = 3.2f;
     public const float DefaultCloseRatio = 0.55f;
