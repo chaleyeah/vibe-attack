@@ -88,8 +88,8 @@
             <Border Classes="card-elevated" Padding="18">
               <Grid ColumnDefinitions="*,Auto">
                 <StackPanel Spacing="6" Margin="0,0,16,0">
-                  <TextBlock Text="Sherpa-ONNX Streaming Zipformer (English)" FontSize="15" FontWeight="SemiBold" />
-                  <TextBlock Text="Offline int8 quantized model — fast, private, and works without internet after install."
+                  <TextBlock Text="Telegram TinyASR INT4 + Silero VAD (English)" FontSize="15" FontWeight="SemiBold" />
+                  <TextBlock Text="Offline 4-bit quantized two-pass model with built-in VAD &amp; end-of-turn detection — fast, private, and works without internet after install."
                              FontSize="12"
                              Foreground="{StaticResource TextSecondaryBrush}"
                              TextWrapping="Wrap" />

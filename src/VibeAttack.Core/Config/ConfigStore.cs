@@ -57,6 +57,14 @@ public sealed class ConfigStore
         {
             config.ModelDirectory = new AppConfig().ModelDirectory;
         }
+        else
+        {
+            var normalizedModelDir = config.ModelDirectory.Trim().Replace('\\', '/').TrimEnd('/');
+            if (string.Equals(normalizedModelDir, $"models/{Speech.ModelManager.LegacySherpaModelName}", StringComparison.OrdinalIgnoreCase))
+            {
+                config.ModelDirectory = new AppConfig().ModelDirectory;
+            }
+        }
 
         if (string.IsNullOrWhiteSpace(config.ActiveProfile))
         {

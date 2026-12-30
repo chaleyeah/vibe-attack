@@ -1,6 +1,6 @@
-# Vibe Attack 2.0
+# Vibe Attack 2.1
 
-Local, low-latency voice macro runner for games (Helldivers 2 stratagems out of the box), built with .NET 8, Avalonia 11, sherpa-onnx streaming Zipformer, and SoundFlow. Everything runs offline inside a single portable folder on Windows and Linux.
+Local, low-latency voice macro runner for games (Helldivers 2 stratagems out of the box), built with .NET 8, Avalonia 11, Telegram TinyASR INT4 + Silero VAD, and SoundFlow. Everything runs offline inside a single portable folder on Windows and Linux.
 
 ## Download
 
@@ -13,21 +13,24 @@ Extract the release archive anywhere you like—no installer or global config fi
 ```text
 vibe-attack-<rid>/
 ├── VibeAttack.exe (Windows) / VibeAttack (Linux)
+├── tinyasr.dll (Windows) / libtinyasr.so (Linux)
 ├── config.yaml            # Created after first run / saving settings
 ├── profiles/
 │   └── hd2.yaml           # All 125 Helldivers 2 stratagems (10 categories)
 └── models/
-    └── sherpa-onnx-streaming-zipformer-en-2023-06-26/
+    └── tinyasr-en-ru-uk/
+        ├── en-ru-uk.tzf
+        └── silero_vad.onnx
 ```
 
-The first-run wizard downloads the quantized int8 Zipformer model (~73 MB after cleanup, SHA-256 verified) directly into `./models/`.
+The first-run wizard downloads Telegram's quantized INT4 TinyASR English pack and Silero VAD (~34 MB total, SHA-256 verified) directly into `./models/tinyasr-en-ru-uk/`. Existing configs pointing at the legacy Sherpa-ONNX folder auto-migrate to `models/tinyasr-en-ru-uk`.
 
 ## First-Run Wizard
 
 On first launch (or whenever you click **Run Wizard**), Vibe Attack walks through four steps:
 
 1. **Microphone** — Pick your input device and confirm the live level bar responds.
-2. **Voice Model** — Automatically detects `./models/`; downloads and verifies the streaming Zipformer model if missing.
+2. **Voice Model** — Automatically detects `./models/tinyasr-en-ru-uk/`; downloads and verifies TinyASR + Silero VAD if missing.
 3. **Game & System Setup** — Configure wake phrases, stratagem opener key/mode (`Tap`, `Hold`, or `None`), key timing delays, and check OS input injection readiness.
 4. **Live Voice Test** — Recognition-only mode (no keys are sent) so you can test saying `"Calling machine gun"` or `"Requesting resupply"` before saving.
 
@@ -60,9 +63,15 @@ Linux key injection uses `/dev/uinput` with a persistent virtual keyboard (`Vibe
 
 ## Building from Source
 
-Requires the **.NET 8 SDK**:
+Requires the **.NET 8 SDK** and **Rust (stable, edition 2024 / 1.85+)** to compile the zero-dependency native `tinyasr` library:
 
 ```bash
+# Linux
+./scripts/build-tinyasr.sh
+
+# Windows (PowerShell)
+pwsh -File scripts/build-tinyasr.ps1
+
 dotnet restore
 dotnet build -c Release
 dotnet test -c Release
@@ -78,4 +87,4 @@ dotnet publish src/VibeAttack.App -c Release -r win-x64 --self-contained true -o
 dotnet publish src/VibeAttack.App -c Release -r linux-x64 --self-contained true -o dist/vibe-attack-linux-x64
 ```
 
-Set `VIBE_ATTACK_TEST_MODEL_DIR` (or place the model under `./models/sherpa-onnx-streaming-zipformer-en-2023-06-26`) to run the `SherpaIntegrationTests` speech recognition tests; otherwise they skip cleanly.
+Set `VIBE_ATTACK_TEST_MODEL_DIR` (or place the model under `./models/tinyasr-en-ru-uk`) to run the `TinyAsrIntegrationTests` speech recognition tests; otherwise they skip cleanly.

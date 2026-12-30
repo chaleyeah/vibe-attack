@@ -16,7 +16,7 @@ namespace VibeAttack.App;
 public partial class App : Application
 {
     private SoundFlowAudioCapture? _audio;
-    private SherpaSpeechEngine? _speech;
+    private TinyAsrSpeechEngine? _speech;
     private IKeyInjector? _injector;
     private VoiceMacroController? _controller;
     private MainViewModel? _mainViewModel;
@@ -39,7 +39,7 @@ public partial class App : Application
             var modelManager = new ModelManager();
 
             _audio = new SoundFlowAudioCapture();
-            _speech = new SherpaSpeechEngine();
+            _speech = new TinyAsrSpeechEngine();
             _injector = KeyInjectorFactory.CreateDefault();
             _controller = new VoiceMacroController(
                 paths,

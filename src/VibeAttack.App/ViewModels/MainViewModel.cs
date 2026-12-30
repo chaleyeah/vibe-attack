@@ -463,7 +463,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         if (!modelInstalled)
         {
             SetBanner("model-missing", "Voice Model Not Installed",
-                "Offline speech recognition requires the Sherpa-ONNX model. Click Run Wizard to download it.",
+                "Offline speech recognition requires the TinyASR model. Click Run Wizard to download it.",
                 null,
                 StatusBrushes.WarningBg, StatusBrushes.WarningText, StatusBrushes.WarningBorder);
             return;

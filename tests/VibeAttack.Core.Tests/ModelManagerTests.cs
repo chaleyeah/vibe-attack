@@ -1,7 +1,5 @@
-using System.Formats.Tar;
+using System.IO.Compression;
 using System.Text;
-using SharpCompress.Compressors;
-using SharpCompress.Compressors.BZip2;
 using VibeAttack.Core.Speech;
 using Xunit;
 
@@ -10,42 +8,25 @@ namespace VibeAttack.Core.Tests;
 public sealed class ModelManagerTests
 {
     [Fact]
-    public void ExtractTarBz2Safely_ValidArchive_ExtractsDirectoriesAndFiles()
+    public void DecompressGzipSafely_ValidArchive_ExtractsExactBytes()
     {
         var tempRoot = CreateTempDir();
         try
         {
-            var archivePath = Path.Combine(tempRoot, "valid.tar.bz2");
-            var extractDir = Path.Combine(tempRoot, "out");
-            Directory.CreateDirectory(extractDir);
+            var gzPath = Path.Combine(tempRoot, "sample.tzf.gz");
+            var destPath = Path.Combine(tempRoot, "out", "sample.tzf");
+            var payload = Encoding.UTF8.GetBytes("TINYASR_TEST_PAYLOAD_" + new string('A', 4096));
 
-            WriteTarBz2(archivePath, writer =>
+            using (var output = File.Create(gzPath))
+            using (var gzip = new GZipStream(output, CompressionLevel.Optimal, leaveOpen: false))
             {
-                writer.WriteEntry(new PaxTarEntry(TarEntryType.Directory, "./"));
-                writer.WriteEntry(new PaxTarEntry(TarEntryType.Directory, "model/sub/"));
+                gzip.Write(payload, 0, payload.Length);
+            }
 
-                var textBytes = Encoding.UTF8.GetBytes("hello zipformer\n");
-                var textEntry = new PaxTarEntry(TarEntryType.RegularFile, "model/sub/tokens.txt")
-                {
-                    DataStream = new MemoryStream(textBytes)
-                };
-                writer.WriteEntry(textEntry);
+            ModelManager.DecompressGzipSafely(gzPath, destPath);
 
-                var emptyEntry = new PaxTarEntry(TarEntryType.RegularFile, "model/empty.txt")
-                {
-                    DataStream = new MemoryStream()
-                };
-                writer.WriteEntry(emptyEntry);
-            });
-
-            ModelManager.ExtractTarBz2Safely(archivePath, extractDir);
-
-            var tokensPath = Path.Combine(extractDir, "model", "sub", "tokens.txt");
-            var emptyPath = Path.Combine(extractDir, "model", "empty.txt");
-            Assert.True(File.Exists(tokensPath));
-            Assert.Equal("hello zipformer\n", File.ReadAllText(tokensPath));
-            Assert.True(File.Exists(emptyPath));
-            Assert.Equal(0, new FileInfo(emptyPath).Length);
+            Assert.True(File.Exists(destPath));
+            Assert.Equal(payload, File.ReadAllBytes(destPath));
         }
         finally
         {
@@ -54,26 +35,17 @@ public sealed class ModelManagerTests
     }
 
     [Fact]
-    public void ExtractTarBz2Safely_PathTraversal_ThrowsInvalidDataException()
+    public void DecompressGzipSafely_CorruptedArchive_ThrowsInvalidDataException()
     {
         var tempRoot = CreateTempDir();
         try
         {
-            var archivePath = Path.Combine(tempRoot, "traversal.tar.bz2");
-            var extractDir = Path.Combine(tempRoot, "out");
-            Directory.CreateDirectory(extractDir);
+            var gzPath = Path.Combine(tempRoot, "corrupt.gz");
+            var destPath = Path.Combine(tempRoot, "out", "corrupt.bin");
+            File.WriteAllBytes(gzPath, [0x01, 0x02, 0x03, 0x04, 0xFF, 0xFE]);
 
-            WriteTarBz2(archivePath, writer =>
-            {
-                var entry = new PaxTarEntry(TarEntryType.RegularFile, "../escape.txt")
-                {
-                    DataStream = new MemoryStream(Encoding.UTF8.GetBytes("nope"))
-                };
-                writer.WriteEntry(entry);
-            });
-
-            Assert.Throws<InvalidDataException>(() => ModelManager.ExtractTarBz2Safely(archivePath, extractDir));
-            Assert.False(File.Exists(Path.Combine(tempRoot, "escape.txt")));
+            Assert.Throws<InvalidDataException>(() => ModelManager.DecompressGzipSafely(gzPath, destPath));
+            Assert.False(File.Exists(destPath));
         }
         finally
         {
@@ -82,75 +54,32 @@ public sealed class ModelManagerTests
     }
 
     [Fact]
-    public void ExtractTarBz2Safely_AbsolutePath_ThrowsInvalidDataException()
+    public void ResolveModelFiles_RequiresBothAsrAndVadFiles()
     {
         var tempRoot = CreateTempDir();
         try
         {
-            var archivePath = Path.Combine(tempRoot, "absolute.tar.bz2");
-            var extractDir = Path.Combine(tempRoot, "out");
-            Directory.CreateDirectory(extractDir);
+            var manager = new ModelManager();
+            Assert.False(manager.IsModelInstalled(tempRoot));
+            Assert.Null(manager.ResolveModelFiles(tempRoot));
 
-            WriteTarBz2(archivePath, writer =>
-            {
-                var entry = new PaxTarEntry(TarEntryType.RegularFile, "/etc/passwd")
-                {
-                    DataStream = new MemoryStream(Encoding.UTF8.GetBytes("nope"))
-                };
-                writer.WriteEntry(entry);
-            });
+            var asrPath = Path.Combine(tempRoot, ModelManager.DefaultAsrFileName);
+            File.WriteAllBytes(asrPath, [1, 2, 3]);
+            Assert.False(manager.IsModelInstalled(tempRoot));
 
-            Assert.Throws<InvalidDataException>(() => ModelManager.ExtractTarBz2Safely(archivePath, extractDir));
+            var vadPath = Path.Combine(tempRoot, ModelManager.DefaultVadFileName);
+            File.WriteAllBytes(vadPath, [4, 5, 6]);
+            Assert.True(manager.IsModelInstalled(tempRoot));
+
+            var resolved = manager.ResolveModelFiles(tempRoot);
+            Assert.NotNull(resolved);
+            Assert.Equal(asrPath, resolved!.AsrModelPath);
+            Assert.Equal(vadPath, resolved.VadModelPath);
         }
         finally
         {
             DeleteTempDir(tempRoot);
         }
-    }
-
-    [Fact]
-    public void ExtractTarBz2Safely_SymlinkEntry_IsSkippedSafely()
-    {
-        var tempRoot = CreateTempDir();
-        try
-        {
-            var archivePath = Path.Combine(tempRoot, "symlink.tar.bz2");
-            var extractDir = Path.Combine(tempRoot, "out");
-            Directory.CreateDirectory(extractDir);
-
-            WriteTarBz2(archivePath, writer =>
-            {
-                var linkEntry = new PaxTarEntry(TarEntryType.SymbolicLink, "model/link.txt")
-                {
-                    LinkName = "/etc/passwd"
-                };
-                writer.WriteEntry(linkEntry);
-
-                var okEntry = new PaxTarEntry(TarEntryType.RegularFile, "model/ok.txt")
-                {
-                    DataStream = new MemoryStream(Encoding.UTF8.GetBytes("safe"))
-                };
-                writer.WriteEntry(okEntry);
-            });
-
-            ModelManager.ExtractTarBz2Safely(archivePath, extractDir);
-
-            Assert.False(File.Exists(Path.Combine(extractDir, "model", "link.txt")));
-            Assert.True(File.Exists(Path.Combine(extractDir, "model", "ok.txt")));
-            Assert.Equal("safe", File.ReadAllText(Path.Combine(extractDir, "model", "ok.txt")));
-        }
-        finally
-        {
-            DeleteTempDir(tempRoot);
-        }
-    }
-
-    private static void WriteTarBz2(string archivePath, Action<TarWriter> populate)
-    {
-        using var fileStream = File.Create(archivePath);
-        using var bz2Stream = BZip2Stream.Create(fileStream, CompressionMode.Compress, decompressConcatenated: false);
-        using var writer = new TarWriter(bz2Stream, TarEntryFormat.Pax, leaveOpen: false);
-        populate(writer);
     }
 
     private static string CreateTempDir()

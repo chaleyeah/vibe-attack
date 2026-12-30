@@ -132,7 +132,7 @@ public sealed partial class WizardViewModel : ViewModelBase, IDisposable
     public string StepSubtitle => CurrentStep switch
     {
         0 => "Choose your headset or desk mic and speak normally to confirm the input meter responds.",
-        1 => "Vibe Attack runs 100% locally offline using Sherpa-ONNX streaming Zipformer (~73 MB installed).",
+        1 => "Vibe Attack runs 100% locally offline using Telegram TinyASR INT4 + Silero VAD (~34 MB download).",
         2 => "Configure your wake words, stratagem opener key, timings, and verify OS key injection readiness.",
         _ => "Test voice matching safely — no keys will be sent to any game during this check."
     };

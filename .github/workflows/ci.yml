@@ -25,6 +25,26 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
+      - name: Ensure Rust stable toolchain (edition 2024)
+        run: |
+          if ! command -v rustc >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+            export PATH="$HOME/.cargo/bin:$PATH"
+          fi
+          RUST_VER=$(rustc --version | awk '{print $2}')
+          echo "Detected rustc $RUST_VER"
+          if ! printf '%s\n%s\n' "1.85.0" "$RUST_VER" | sort -V -C; then
+            rustup update stable --no-self-update
+          fi
+          rustc --version
+          cargo --version
+
+      - name: Build native libtinyasr.so
+        run: |
+          chmod +x scripts/build-tinyasr.sh
+          ./scripts/build-tinyasr.sh
+
       - name: Restore dependencies
         run: dotnet restore VibeAttack.sln
 

@@ -32,7 +32,7 @@ internal static class Program
             var profileStore = new ProfileStore(paths);
             var modelManager = new ModelManager();
             using var audio = new SoundFlowAudioCapture();
-            using var speech = new SherpaSpeechEngine();
+            using var speech = new TinyAsrSpeechEngine();
             using var injector = KeyInjectorFactory.CreateDefault();
             using var controller = new VoiceMacroController(
                 paths,

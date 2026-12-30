@@ -3,6 +3,7 @@ bin/
 obj/
 out/
 dist/
+/native/
 
 # Portable runtime data & downloaded models
 /models/

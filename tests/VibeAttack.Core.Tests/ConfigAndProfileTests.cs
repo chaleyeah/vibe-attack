@@ -129,6 +129,19 @@ public class ConfigAndProfileTests : IDisposable
     }
 
     [Fact]
+    public void ConfigStore_MigratesLegacySherpaModelDirectory()
+    {
+        var paths = new PortablePaths(_tempDir);
+        var store = new ConfigStore(paths);
+        File.WriteAllText(
+            paths.ConfigFilePath,
+            $"model_directory: models/{VibeAttack.Core.Speech.ModelManager.LegacySherpaModelName}\n");
+
+        var loaded = store.Load();
+        Assert.Equal($"models/{VibeAttack.Core.Speech.ModelManager.DefaultModelName}", loaded.ModelDirectory);
+    }
+
+    [Fact]
     public void ProfileStore_Hd2Profile_All125MacrosValid()
     {
         var repoRoot = FindRepoRoot();

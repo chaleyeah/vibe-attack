@@ -342,7 +342,7 @@ public sealed class VoiceMacroController : IDisposable
         sb.AppendLine($"Model directory: {modelDir}");
         sb.AppendLine(modelFiles is null
             ? "Speech model: NOT INSTALLED"
-            : $"Speech model: Ready ({Path.GetFileName(modelFiles.EncoderPath)})");
+            : $"Speech model: Ready ({Path.GetFileName(modelFiles.AsrModelPath)})");
 
         try
         {
@@ -510,20 +510,11 @@ public sealed class VoiceMacroController : IDisposable
             var spoken = NormalizeForHotwords(wake);
             if (!string.IsNullOrEmpty(spoken))
             {
-                lines.Add($"{spoken} :2.0");
-            }
-        }
-
-        foreach (var cmd in commands)
-        {
-            var spoken = NormalizeForHotwords(cmd.Phrase);
-            if (!string.IsNullOrEmpty(spoken))
-            {
                 lines.Add(spoken);
             }
         }
 
-        // Distinctive single terms to bias sci-fi / HD2 vocabulary over everyday audiobook words.
+        // Distinctive single terms first (routed to TinyASR's high-priority title slot).
         string[] distinctiveWords =
         [
             "AUTOCANNON", "RAILCANNON", "RESUPPLY", "REINFORCE",
@@ -539,6 +530,15 @@ public sealed class VoiceMacroController : IDisposable
         foreach (var word in distinctiveWords)
         {
             lines.Add(word);
+        }
+
+        foreach (var cmd in commands)
+        {
+            var spoken = NormalizeForHotwords(cmd.Phrase);
+            if (!string.IsNullOrEmpty(spoken))
+            {
+                lines.Add(spoken);
+            }
         }
 
         return lines.ToList();

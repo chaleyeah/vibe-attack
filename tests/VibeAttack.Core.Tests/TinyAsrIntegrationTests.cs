@@ -8,7 +8,7 @@ using Xunit.Abstractions;
 
 namespace VibeAttack.Core.Tests;
 
-public class SherpaIntegrationTests(ITestOutputHelper output)
+public class TinyAsrIntegrationTests(ITestOutputHelper output)
 {
     private static string? ResolveTestModelDir()
     {
@@ -38,6 +38,22 @@ public class SherpaIntegrationTests(ITestOutputHelper output)
         return Directory.Exists(homeCache) ? homeCache : null;
     }
 
+    private static string? ResolveTestWav(string modelDir)
+    {
+        var candidates = new[]
+        {
+            Path.Combine(modelDir, "test_wavs", "0.wav"),
+            Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                "vibe-attack-models-cache",
+                ModelManager.LegacySherpaModelName,
+                "test_wavs",
+                "0.wav")
+        };
+
+        return candidates.FirstOrDefault(File.Exists);
+    }
+
     private static float[] ReadPcm16Wav(string wavPath, out int sampleRate)
     {
         using var fs = File.OpenRead(wavPath);
@@ -45,7 +61,7 @@ public class SherpaIntegrationTests(ITestOutputHelper output)
 
         var riff = Encoding.ASCII.GetString(br.ReadBytes(4));
         Assert.Equal("RIFF", riff);
-        br.ReadUInt32(); // file size
+        br.ReadUInt32();
         var wave = Encoding.ASCII.GetString(br.ReadBytes(4));
         Assert.Equal("WAVE", wave);
 
@@ -66,8 +82,8 @@ public class SherpaIntegrationTests(ITestOutputHelper output)
                 audioFormat = br.ReadUInt16();
                 channels = br.ReadUInt16();
                 sampleRate = (int)br.ReadUInt32();
-                br.ReadUInt32(); // byte rate
-                br.ReadUInt16(); // block align
+                br.ReadUInt32();
+                br.ReadUInt16();
                 bitsPerSample = br.ReadUInt16();
             }
             else if (chunkId == "data")
@@ -78,23 +94,25 @@ public class SherpaIntegrationTests(ITestOutputHelper output)
             fs.Position = Math.Min(nextChunkPos, fs.Length);
         }
 
-        Assert.Equal((ushort)1, audioFormat); // PCM
+        Assert.Equal((ushort)1, audioFormat);
         Assert.Equal((ushort)16, bitsPerSample);
         Assert.True(channels >= 1);
         Assert.NotNull(dataBytes);
 
-        int frameCount = dataBytes!.Length / (2 * channels);
+        var frameCount = dataBytes!.Length / (2 * channels);
         var samples = new float[frameCount];
-        for (int i = 0; i < frameCount; i++)
+        for (var i = 0; i < frameCount; i++)
         {
-            float sum = 0f;
-            for (int c = 0; c < channels; c++)
+            var sum = 0f;
+            for (var c = 0; c < channels; c++)
             {
-                short s = BitConverter.ToInt16(dataBytes, (i * channels + c) * 2);
+                var s = BitConverter.ToInt16(dataBytes, (i * channels + c) * 2);
                 sum += s / 32768f;
             }
+
             samples[i] = sum / channels;
         }
+
         return samples;
     }
 
@@ -105,8 +123,11 @@ public class SherpaIntegrationTests(ITestOutputHelper output)
         {
             var trimmed = line.Trim();
             if (trimmed.StartsWith(wavName + " ", StringComparison.OrdinalIgnoreCase))
+            {
                 return trimmed[(wavName.Length + 1)..].Trim();
+            }
         }
+
         return null;
     }
 
@@ -118,25 +139,29 @@ public class SherpaIntegrationTests(ITestOutputHelper output)
             actual.ToUpperInvariant()
                 .Split([' ', '\t', ',', '.', '!', '?', '-', '\''], StringSplitOptions.RemoveEmptyEntries));
         if (expWords.Length == 0) return 0;
-        int hits = expWords.Count(w => actWords.Contains(w));
+        var hits = expWords.Count(w => actWords.Contains(w));
         return (double)hits / expWords.Length;
     }
 
     [Fact]
-    public void SherpaSpeechEngine_TranscribesCachedTestWav_DefaultAndWithHd2Hotwords()
+    public void TinyAsrSpeechEngine_TranscribesCachedTestWav_DefaultAndWithHd2Context()
     {
         var modelDir = ResolveTestModelDir();
         if (modelDir is null)
         {
-            output.WriteLine("SKIPPED: No test model directory found. Set VIBE_ATTACK_TEST_MODEL_DIR to run SherpaIntegrationTests.");
+            output.WriteLine("SKIPPED: No test model directory found. Set VIBE_ATTACK_TEST_MODEL_DIR to run TinyAsrIntegrationTests.");
             return;
         }
 
-        var wavPath = Path.Combine(modelDir, "test_wavs", "0.wav");
-        var transPath = Path.Combine(modelDir, "test_wavs", "trans.txt");
-        Assert.True(File.Exists(wavPath), $"Missing test wav: {wavPath}");
+        var wavPath = ResolveTestWav(modelDir);
+        if (wavPath is null)
+        {
+            output.WriteLine("SKIPPED: No test_wavs/0.wav found for TinyAsrIntegrationTests.");
+            return;
+        }
 
-        var samples = ReadPcm16Wav(wavPath, out int sampleRate);
+        var transPath = Path.Combine(Path.GetDirectoryName(wavPath)!, "trans.txt");
+        var samples = ReadPcm16Wav(wavPath, out var sampleRate);
         Assert.Equal(16000, sampleRate);
         Assert.NotEmpty(samples);
 
@@ -144,8 +169,8 @@ public class SherpaIntegrationTests(ITestOutputHelper output)
         output.WriteLine($"WAV 0.wav: {samples.Length} samples ({samples.Length / 16000.0:F2}s @ {sampleRate} Hz)");
         output.WriteLine($"Expected: \"{expected}\"");
 
-        // 1. Default mode (no hotwords)
-        using (var engine = new SherpaSpeechEngine())
+        // 1. Default mode (no context biasing)
+        using (var engine = new TinyAsrSpeechEngine())
         {
             var loadSw = Stopwatch.StartNew();
             engine.Load(modelDir);
@@ -160,78 +185,122 @@ public class SherpaIntegrationTests(ITestOutputHelper output)
 
             Assert.False(string.IsNullOrWhiteSpace(actual));
             if (!string.IsNullOrEmpty(expected))
+            {
                 Assert.True(overlap >= 0.60, $"Expected >= 60% word overlap. Expected='{expected}', Actual='{actual}'");
+            }
         }
 
-        // 2. With HD2 hotword phrases
+        // 2. With HD2 context biasing
         var repoRoot = ConfigAndProfileTests.FindRepoRoot();
-        var profileStore = new ProfileStore(new PortablePaths(repoRoot));
-        var hd2 = profileStore.Load("hd2");
+        var hd2 = new ProfileStore(new PortablePaths(repoRoot)).Load("hd2");
         var hotwords = hd2.AllCommands().Select(c => c.Phrase).Distinct().ToList();
 
-        using (var engine = new SherpaSpeechEngine())
+        using (var engine = new TinyAsrSpeechEngine())
         {
             var loadSw = Stopwatch.StartNew();
-            engine.Load(modelDir, hotwords);
+            engine.Load(modelDir, hotwords, ["calling", "requesting"]);
             loadSw.Stop();
 
-            Assert.True(engine.IsHotwordsActive, "Expected sherpa-onnx BPE hotwords to activate using exported bpe.vocab.");
+            Assert.True(engine.IsHotwordsActive, "Expected TinyASR context biasing to activate.");
 
             var txSw = Stopwatch.StartNew();
             var actual = engine.TranscribeSamples(samples);
             txSw.Stop();
 
             var overlap = WordOverlap(expected, actual);
-            output.WriteLine($"[HD2 Hotwords ({hotwords.Count}), active={engine.IsHotwordsActive}] Load={loadSw.ElapsedMilliseconds}ms, Transcribe={txSw.ElapsedMilliseconds}ms, Overlap={overlap:P0}, Text=\"{actual}\"");
+            output.WriteLine($"[HD2 Context ({hotwords.Count}), active={engine.IsHotwordsActive}] Load={loadSw.ElapsedMilliseconds}ms, Transcribe={txSw.ElapsedMilliseconds}ms, Overlap={overlap:P0}, Text=\"{actual}\"");
 
             Assert.False(string.IsNullOrWhiteSpace(actual));
             if (!string.IsNullOrEmpty(expected))
-                Assert.True(overlap >= 0.60, $"Expected >= 60% word overlap with hotwords. Expected='{expected}', Actual='{actual}'");
+            {
+                Assert.True(overlap >= 0.60, $"Expected >= 60% word overlap with context. Expected='{expected}', Actual='{actual}'");
+            }
         }
     }
 
-    [Fact]
-    public void BpeVocabExporter_ExportsValidTwoColumnVocabFromCachedModel()
+    [Theory]
+    [InlineData(1.0f, "Normal")]
+    [InlineData(0.08f, "Quiet0.08x")]
+    public void TinyAsrSpeechEngine_LiveStreaming_CommitsFinalUtterance(float scale, string label)
     {
         var modelDir = ResolveTestModelDir();
         if (modelDir is null)
         {
-            output.WriteLine("SKIPPED: No test model directory found. Set VIBE_ATTACK_TEST_MODEL_DIR to run BpeVocabExporter test.");
+            output.WriteLine("SKIPPED: No test model directory found.");
             return;
         }
 
-        var bpeModel = Path.Combine(modelDir, "bpe.model");
-        if (!File.Exists(bpeModel))
+        var wavPath = ResolveTestWav(modelDir);
+        if (wavPath is null)
         {
-            output.WriteLine($"SKIPPED: bpe.model not found in {modelDir}");
+            output.WriteLine("SKIPPED: No test_wavs/0.wav found.");
             return;
         }
 
-        var tempVocab = Path.Combine(Path.GetTempPath(), $"vibe-attack-test-{Guid.NewGuid():N}.vocab");
-        try
+        var samples = ReadPcm16Wav(wavPath, out var sampleRate);
+        Assert.Equal(16000, sampleRate);
+        if (MathF.Abs(scale - 1.0f) > 0.001f)
         {
-            Assert.True(BpeVocabExporter.EnsureBpeVocab(bpeModel, tempVocab));
-            var lines = File.ReadAllLines(tempVocab, Encoding.UTF8)
-                .Where(l => !string.IsNullOrWhiteSpace(l))
-                .ToList();
-
-            Assert.True(lines.Count > 100, $"Expected >100 BPE vocab entries, got {lines.Count}");
-            foreach (var line in lines)
+            for (var i = 0; i < samples.Length; i++)
             {
-                var parts = line.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries);
-                Assert.Equal(2, parts.Length);
-                Assert.True(float.TryParse(parts[1], System.Globalization.CultureInfo.InvariantCulture, out _),
-                    $"Invalid score in bpe.vocab line: '{line}'");
+                samples[i] *= scale;
             }
-
-            output.WriteLine($"Exported {lines.Count} valid bpe.vocab entries from {bpeModel}");
         }
-        finally
+
+        var transPath = Path.Combine(Path.GetDirectoryName(wavPath)!, "trans.txt");
+        var expected = ReadExpectedTranscript(transPath, "0.wav") ?? string.Empty;
+
+        var finals = new List<SpeechRecognitionEvent>();
+        var finalSignal = new ManualResetEventSlim(false);
+
+        using var engine = new TinyAsrSpeechEngine();
+        engine.Load(modelDir, ["orbital napalm barrage", "machine gun", "resupply"], ["calling", "requesting"]);
+        engine.Recognized += ev =>
         {
-            if (File.Exists(tempVocab))
+            if (ev.IsFinal)
             {
-                File.Delete(tempVocab);
+                lock (finals)
+                {
+                    finals.Add(ev);
+                }
+
+                finalSignal.Set();
             }
+        };
+
+        const int chunkSize = 1600; // 100ms
+        for (var i = 0; i < samples.Length; i += chunkSize)
+        {
+            var len = Math.Min(chunkSize, samples.Length - i);
+            var chunk = new float[len];
+            Array.Copy(samples, i, chunk, 0, len);
+            engine.FeedAudio(chunk);
+        }
+
+        var silence = new float[chunkSize];
+        for (var k = 0; k < 40; k++) // 4.0s trailing silence so Silero VAD + EOU definitely commit
+        {
+            engine.FeedAudio(silence);
+        }
+
+        Assert.True(finalSignal.Wait(TimeSpan.FromSeconds(15)), $"[{label}] Timed out waiting for final TinyASR commit event.");
+        Thread.Sleep(500);
+
+        string combined;
+        long lastLatency;
+        lock (finals)
+        {
+            combined = string.Join(" ", finals.Select(f => f.Text)).Trim();
+            lastLatency = finals[^1].LatencyMs;
+        }
+
+        var overlap = WordOverlap(expected, combined);
+        output.WriteLine($"[{label}] Finals={finals.Count}, Latency={lastLatency}ms, Overlap={overlap:P0}, Text=\"{combined}\"");
+
+        Assert.False(string.IsNullOrWhiteSpace(combined));
+        if (!string.IsNullOrEmpty(expected))
+        {
+            Assert.True(overlap >= 0.60, $"[{label}] Expected >= 60% overlap. Expected='{expected}', Actual='{combined}'");
         }
     }
 }
