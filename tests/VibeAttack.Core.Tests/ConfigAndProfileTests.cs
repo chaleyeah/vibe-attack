@@ -1,5 +1,7 @@
 using VibeAttack.Core.Config;
+using VibeAttack.Core.Engine;
 using VibeAttack.Core.Input;
+using VibeAttack.Core.Matching;
 using VibeAttack.Core.Paths;
 using VibeAttack.Core.Profiles;
 using Xunit;
@@ -139,6 +141,37 @@ public class ConfigAndProfileTests : IDisposable
 
         var loaded = store.Load();
         Assert.Equal($"models/{VibeAttack.Core.Speech.ModelManager.DefaultModelName}", loaded.ModelDirectory);
+    }
+
+    [Fact]
+    public void RecognitionLogStore_AppendAndSaveSnapshot_PersistChronologically()
+    {
+        var paths = new PortablePaths(_tempDir);
+        var logStore = new RecognitionLogStore(paths);
+        var t1 = new DateTime(2026, 12, 31, 15, 30, 10);
+        var t2 = new DateTime(2026, 12, 31, 15, 31, 20);
+
+        var e1 = new RecognitionLogEntry(t1, "Calling reinforcements.", MatchStatus.Matched, "Reinforce", 1.0, 210, "Tap LeftCtrl → ↑ ↓ → ← ↑");
+        var e2 = new RecognitionLogEntry(t2, "Calling unknown stuff.", MatchStatus.BelowThreshold, "Resupply", 0.52, 195, null);
+
+        logStore.Append(e1);
+        logStore.Append(e2);
+
+        var dailyPath = logStore.GetDailyLogPath(t1);
+        Assert.True(File.Exists(dailyPath));
+        var dailyLines = File.ReadAllLines(dailyPath);
+        Assert.Equal(2, dailyLines.Length);
+        Assert.Contains("[Matched] 100% 210ms", dailyLines[0]);
+        Assert.Contains("Command: Reinforce", dailyLines[0]);
+        Assert.Contains("Closest: Resupply", dailyLines[1]);
+
+        // SaveSnapshot orders chronologically even when passed newest-first (UI order).
+        var snapshotPath = logStore.SaveSnapshot([e2, e1], t2);
+        Assert.True(File.Exists(snapshotPath));
+        var snapLines = File.ReadAllLines(snapshotPath);
+        Assert.Equal(2, snapLines.Length);
+        Assert.Contains("15:30:10", snapLines[0]);
+        Assert.Contains("15:31:20", snapLines[1]);
     }
 
     [Fact]

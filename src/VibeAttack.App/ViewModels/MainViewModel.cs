@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using Avalonia.Media;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -15,7 +16,7 @@ namespace VibeAttack.App.ViewModels;
 
 public sealed partial class MainViewModel : ViewModelBase, IDisposable
 {
-    private const int MaxLogEntries = 200;
+    private const int MaxLogEntries = 500;
 
     private readonly PortablePaths _paths;
     private readonly ProfileStore _profileStore;
@@ -24,6 +25,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
     private readonly DispatcherTimer _levelTimer;
 
     private List<CommandItemViewModel> _allCommands = new();
+    private readonly List<RecognitionLogEntry> _rawLogEntries = new();
     private CancellationTokenSource? _listenCts;
     private bool _suppressMicChange;
     private string? _dismissedBannerKey;
@@ -195,6 +197,9 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
 
     public bool IsLogEmpty => LogCount == 0;
 
+    [ObservableProperty]
+    private string _logFooterHint = $"Auto-saved to ./logs/recognition-{DateTime.Now:yyyy-MM-dd}.log";
+
     [RelayCommand]
     private async Task ToggleListeningAsync()
     {
@@ -294,10 +299,49 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
     }
 
     [RelayCommand]
+    private void SaveLog()
+    {
+        try
+        {
+            if (_rawLogEntries.Count == 0)
+            {
+                LogFooterHint = "No log entries to save yet.";
+                return;
+            }
+
+            var savedPath = _controller.LogStore.SaveSnapshot(_rawLogEntries);
+            LogFooterHint = $"Saved to logs/{Path.GetFileName(savedPath)}";
+        }
+        catch (Exception ex)
+        {
+            LogFooterHint = $"Save failed: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    private void OpenLogsFolder()
+    {
+        try
+        {
+            Directory.CreateDirectory(_paths.LogsDirectory);
+            var psi = OperatingSystem.IsWindows()
+                ? new ProcessStartInfo(_paths.LogsDirectory) { UseShellExecute = true }
+                : new ProcessStartInfo("xdg-open", _paths.LogsDirectory) { UseShellExecute = false };
+            Process.Start(psi);
+        }
+        catch (Exception ex)
+        {
+            LogFooterHint = $"Could not open logs folder: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
     private void ClearLog()
     {
+        _rawLogEntries.Clear();
         RecognitionLog.Clear();
         LogCount = 0;
+        LogFooterHint = $"Auto-saved to ./logs/recognition-{DateTime.Now:yyyy-MM-dd}.log";
     }
 
     [RelayCommand]
@@ -563,7 +607,13 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         Dispatcher.UIThread.Post(() =>
         {
             if (_disposed || IsWizardActive) return;
+            _rawLogEntries.Insert(0, entry);
             RecognitionLog.Insert(0, new RecognitionLogItemViewModel(entry));
+            while (_rawLogEntries.Count > MaxLogEntries)
+            {
+                _rawLogEntries.RemoveAt(_rawLogEntries.Count - 1);
+            }
+
             while (RecognitionLog.Count > MaxLogEntries)
             {
                 RecognitionLog.RemoveAt(RecognitionLog.Count - 1);

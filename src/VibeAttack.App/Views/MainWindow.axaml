@@ -227,7 +227,7 @@
 
         <!-- Right Pane: Live Transcript & Recognition Log -->
         <Border Grid.Column="2" Classes="card" Padding="16">
-          <Grid RowDefinitions="Auto,Auto,*">
+          <Grid RowDefinitions="Auto,Auto,*,Auto">
 
             <!-- Live Partial Transcript Strip -->
             <Border Grid.Row="0"
@@ -247,11 +247,20 @@
             <!-- Log Header -->
             <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
               <TextBlock Text="RECOGNITION LOG" Classes="section-label" VerticalAlignment="Center" />
-              <Button Grid.Column="1"
-                      Content="Clear"
-                      Classes="ghost"
-                      FontSize="12"
-                      Command="{Binding ClearLogCommand}" />
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                <Button Content="Save Log"
+                        Classes="ghost"
+                        FontSize="12"
+                        Command="{Binding SaveLogCommand}" />
+                <Button Content="Open Logs"
+                        Classes="ghost"
+                        FontSize="12"
+                        Command="{Binding OpenLogsFolderCommand}" />
+                <Button Content="Clear"
+                        Classes="ghost"
+                        FontSize="12"
+                        Command="{Binding ClearLogCommand}" />
+              </StackPanel>
             </Grid>
 
             <!-- Newest-first Log List -->
@@ -336,6 +345,15 @@
                 </ItemsControl>
               </ScrollViewer>
             </Panel>
+
+            <!-- Log Persistence Footer -->
+            <TextBlock Grid.Row="3"
+                       Text="{Binding LogFooterHint}"
+                       Classes="mono"
+                       FontSize="11"
+                       Foreground="{StaticResource TextMutedBrush}"
+                       TextTrimming="CharacterEllipsis"
+                       Margin="0,8,0,0" />
           </Grid>
         </Border>
       </Grid>

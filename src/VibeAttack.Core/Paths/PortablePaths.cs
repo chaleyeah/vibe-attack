@@ -14,6 +14,7 @@ public sealed class PortablePaths
         ConfigFilePath = Path.Combine(BaseDirectory, "config.yaml");
         ProfilesDirectory = Path.Combine(BaseDirectory, "profiles");
         ModelsDirectory = Path.Combine(BaseDirectory, "models");
+        LogsDirectory = Path.Combine(BaseDirectory, "logs");
         DefaultModelDirectory = Path.Combine(ModelsDirectory, ModelManager.DefaultModelName);
     }
 
@@ -24,6 +25,8 @@ public sealed class PortablePaths
     public string ProfilesDirectory { get; }
 
     public string ModelsDirectory { get; }
+
+    public string LogsDirectory { get; }
 
     public string DefaultModelDirectory { get; }
 
@@ -47,5 +50,6 @@ public sealed class PortablePaths
         Directory.CreateDirectory(BaseDirectory);
         Directory.CreateDirectory(ProfilesDirectory);
         Directory.CreateDirectory(ModelsDirectory);
+        Directory.CreateDirectory(LogsDirectory);
     }
 }

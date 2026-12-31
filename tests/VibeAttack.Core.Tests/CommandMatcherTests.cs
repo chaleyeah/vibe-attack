@@ -24,6 +24,7 @@ public class CommandMatcherTests
         Cmd("Orbital Railcannon Strike", "orbital railcannon strike", ["Right", "Up", "Down", "Down", "Right"]),
         Cmd("Resupply", "resupply", ["Down", "Down", "Up", "Right"]),
         Cmd("Reinforce", "reinforce", ["Up", "Down", "Right", "Left", "Up"]),
+        Cmd("Reinforcement Pods", "reinforcement pods", ["Left", "Right", "Up", "Up", "Up"]),
         Cmd("Autocannon", "autocannon", ["Down", "Left", "Down", "Up", "Up", "Right"]),
         Cmd("Stalwart", "stalwart", ["Down", "Left", "Down", "Up", "Up", "Left"]),
         Cmd("Eagle Rearm", "eagle rearm", ["Up", "Up", "Left", "Up", "Right"]),
@@ -306,5 +307,20 @@ public class CommandMatcherTests
         var mg = matcher.Match("CALLING MACHINE GUN", DefaultWakePhrases, SampleCommands, 0.78);
         Assert.Equal(MatchStatus.Matched, mg.Status);
         Assert.Equal("MG-43 Machine Gun", mg.MatchedCommand?.Name);
+    }
+
+    [Theory]
+    [InlineData("CALLING REINFORCEMENTS", "Reinforce")]
+    [InlineData("CALLING REINFORCEMENT", "Reinforce")]
+    [InlineData("REQUESTING REINFORCEMENTS.", "Reinforce")]
+    [InlineData("CALLING REINFORCEMENT PODS", "Reinforcement Pods")]
+    [InlineData("CALLING RESUPPLIES", "Resupply")]
+    [InlineData("CALLING ORBITAL NAPALM STRIKE", "Orbital Napalm Barrage")]
+    public void Match_CommonSpokenPluralsAndSynonyms_MatchesCorrectly(string transcript, string expectedName)
+    {
+        var matcher = new CommandMatcher();
+        var result = matcher.Match(transcript, DefaultWakePhrases, SampleCommands, 0.78);
+        Assert.Equal(MatchStatus.Matched, result.Status);
+        Assert.Equal(expectedName, result.MatchedCommand?.Name);
     }
 }

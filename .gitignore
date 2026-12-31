@@ -8,6 +8,7 @@ dist/
 # Portable runtime data & downloaded models
 /models/
 /config.yaml
+/logs/
 *.tar.bz2
 *.tar.gz
 *.zip

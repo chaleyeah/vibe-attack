@@ -36,6 +36,7 @@ public sealed class VoiceMacroController : IDisposable
     private readonly ISpeechEngine _speech;
     private readonly IKeyInjector _injector;
     private readonly MacroExecutor _executor;
+    private readonly RecognitionLogStore _logStore;
     private readonly CommandMatcher _matcher = new();
     private readonly object _stateLock = new();
 
@@ -66,6 +67,7 @@ public sealed class VoiceMacroController : IDisposable
         _speech = speech ?? throw new ArgumentNullException(nameof(speech));
         _injector = injector ?? throw new ArgumentNullException(nameof(injector));
         _executor = new MacroExecutor(_injector);
+        _logStore = new RecognitionLogStore(_paths);
 
         _config = _configStore.Load();
         TryLoadActiveProfile(_config.ActiveProfile);
@@ -121,6 +123,8 @@ public sealed class VoiceMacroController : IDisposable
     public float CurrentMicLevel => _audio.CurrentLevel;
 
     public InputEnvironmentStatus InputStatus => _injector.CheckEnvironment();
+
+    public RecognitionLogStore LogStore => _logStore;
 
     public bool RecognitionOnlyMode
     {
@@ -464,6 +468,7 @@ public sealed class VoiceMacroController : IDisposable
             ev.LatencyMs,
             keysSummary);
 
+        _logStore.Append(entry);
         LogEntryAdded?.Invoke(entry);
     }
 
